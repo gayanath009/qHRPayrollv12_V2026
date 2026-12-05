@@ -36,7 +36,31 @@ namespace qHRM.Areas.Config.Controllers
             {
                 sysCfg.ServiceAcctPwd = qHRM.SharedSysFuncs.CryptoSecurityHelper.Decrypt(sysCfg.ServiceAcctPwd);
             }
+            ViewBag.AllowQcsEmailPasswordReset = _sysConfigContext.GetAllowQcsEmailPasswordReset();
             return View(sysCfg);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult UpdatePasswordResetPolicy(bool allowQcsEmailPasswordReset)
+        {
+            int? userGrpId = HttpContext.Session.GetInt32("userGrpId");
+            if (userGrpId != 1)
+            {
+                return RedirectToAction("Index", "Home").WithWarning("QCS", "Access Denied: Only administrators have permission to update system settings.");
+            }
+
+            try
+            {
+                int? empSysId = HttpContext.Session.GetInt32("userEmpSysId");
+                _sysConfigContext.SetAllowQcsEmailPasswordReset(allowQcsEmailPasswordReset, empSysId);
+                string statusText = allowQcsEmailPasswordReset ? "enabled" : "disabled";
+                return RedirectToAction("Index", "SysConfig").WithSuccess("Password Reset Policy", $"Password reset for @qcs-qatar.com emails has been {statusText}.");
+            }
+            catch (Exception ex)
+            {
+                return RedirectToAction("Index", "SysConfig").WithWarning("Password Reset Policy", ex.Message);
+            }
         }
 
         [HttpPost]

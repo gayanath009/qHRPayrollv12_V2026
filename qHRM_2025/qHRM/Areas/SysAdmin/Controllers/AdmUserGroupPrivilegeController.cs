@@ -32,7 +32,9 @@ namespace qHRM.Areas.SysAdmin.Controllers
             //No Access Granted
             if (HttpContext.Session.GetString("SY_PRV") == null) return RedirectToPage("/Account/Login", new { area = "Identity" });
 
-            var _listUG = _sysAdminContext.GetAdmUserGroups("_assign_groups",0);
+            var _listUG = _sysAdminContext.GetAdmUserGroups("_assign_groups", 0)
+                .OrderBy(x => x.Name)
+                .ToList();
             ViewBag.DataSource = _listUG;
             return View();
         }

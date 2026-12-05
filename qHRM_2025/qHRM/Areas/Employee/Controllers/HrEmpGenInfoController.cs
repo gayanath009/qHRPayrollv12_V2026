@@ -63,7 +63,8 @@ namespace QCSEF.Controllers
                 //Start | Usr Prv//
                 var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x=>x.PrvCode == "EM_GEN_INF").FirstOrDefault();
                 ViewBag.RecAdd = !isSelfOnlyUser && (objprv?.RecAdd ?? false);
-                ViewBag.RecEdit = objprv?.RecEdit ?? false;                
+                ViewBag.RecEdit = objprv?.RecEdit ?? false;
+                ViewBag.RecDelete = !isSelfOnlyUser && (objprv?.RecDelete ?? false);
                 //End | Usr Prv//
 
                 if (isSelfOnlyUser)
@@ -232,11 +233,43 @@ namespace QCSEF.Controllers
         // POST: HrEmpGenInfo/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult HrEmpGenInfo_Edit(HrEmpGenInfo genInfo)
+        public IActionResult HrEmpGenInfo_Edit(HrEmpGenInfo genInfo, bool SkipQidValidation = false)
         {
             int _result;
             try
             {
+                ViewBag.SkipQidValidation = SkipQidValidation;
+
+                if (SkipQidValidation)
+                {
+                    string[] qidFields = new[]
+                    {
+                        nameof(HrEmpGenInfo.PmtTyp),
+                        nameof(HrEmpGenInfo.PmtId),
+                        nameof(HrEmpGenInfo.PmtExpDate),
+                        nameof(HrEmpGenInfo.PstNo),
+                        nameof(HrEmpGenInfo.PstExpDate),
+                        nameof(HrEmpGenInfo.PstCntryId),
+                        nameof(HrEmpGenInfo.DrvLcnNo),
+                        nameof(HrEmpGenInfo.DrvLcnExpDate),
+                        nameof(HrEmpGenInfo.HlthCrdNo),
+                        nameof(HrEmpGenInfo.HlthCrdExpDate)
+                    };
+                    foreach (var field in qidFields)
+                    {
+                        ModelState.Remove(field);
+                    }
+
+                    // Preserve existing DB values if any required QID/Visa field was left blank when skipping validation
+                    var existing = _employeeContext.GetEmpGenInfoByEmpSysId(genInfo.EmpSysId);
+                    if (existing != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(genInfo.PmtTyp)) genInfo.PmtTyp = existing.PmtTyp;
+                        if (string.IsNullOrWhiteSpace(genInfo.PmtId)) genInfo.PmtId = existing.PmtId;
+                        if (genInfo.PmtExpDate == default(DateTime)) genInfo.PmtExpDate = existing.PmtExpDate;
+                    }
+                }
+
                 if (ModelState.IsValid)
                 {
                     try
@@ -275,7 +308,7 @@ namespace QCSEF.Controllers
             }
         }
 
-        // GET: OrgInfo/Delete/5
+        // GET: HrEmpGenInfo/Deactivate/5
         public IActionResult HrEmpGenInfo_DeleteGet(int id)
         {
             try
@@ -284,34 +317,57 @@ namespace QCSEF.Controllers
                 int grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
                 if (_employeeContext.IsRestrictedSelfOnlyUser(empSysId, grpId))
                 {
-                    return RedirectToAction(nameof(Index)).WithWarning("Employee", "Access denied.");
+                    return Content("<div class='alert alert-warning m-2'>Access denied.</div>");
                 }
 
-                //var oUsrGrp = _employeeContext.GetEmpGenInfoView("_all", 0, HttpContext.Session.GetInt32("userEmpSysId")).Where(x => x.EmpSysId == id).FirstOrDefault();
                 //Start | Usr Prv//
                 var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x => x.PrvCode == "EM_GEN_INF").FirstOrDefault();
-                ViewBag.RecDelete = objprv.RecDelete;
+                ViewBag.RecDelete = objprv?.RecDelete ?? false;
                 //End | Usr Prv//
 
                 var oUsrGrp = _employeeContext.GetEmpGenInfoByEmpSysId(id);
-                return PartialView("HrEmpGenInfo_Delete", oUsrGrp);
+                if (oUsrGrp == null)
+                {
+                    return Content("<div class='alert alert-danger m-2'>Employee record not found.</div>");
+                }
+                return PartialView("_HrEmpGenInfo_Delete", oUsrGrp);
             }
             catch (Exception ex)
             {
-                return RedirectToAction(nameof(Index)).WithWarning("Emp Info", ex.Message);
+                return Content("<div class='alert alert-danger m-2'>Error loading employee: " + ex.Message + "</div>");
             }
-
-
         }
 
-        // POST: OrgInfo/Delete/5
+        // POST: HrEmpGenInfo/Deactivate/5 (Status change only: CurrStat -> 0 Inactive)
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult HrEmpGenInfo_Delete(HrEmpGenInfo genInfo)
         {
             try
             {
-                _dbCommitContext.commitChanges(LogEventTypes.DEL, genInfo, (int)HttpContext.Session.GetInt32("userEmpSysId"));
-                return RedirectToAction(nameof(Index)).WithSuccess("Emp Info", "Record Updated Successfully");
+                int userEmpSysId = Convert.ToInt32(HttpContext.Session.GetInt32("userEmpSysId"));
+                int grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
+                var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x => x.PrvCode == "EM_GEN_INF").FirstOrDefault();
+                if (objprv == null || !objprv.RecDelete)
+                {
+                    return RedirectToAction(nameof(Index)).WithWarning("Employee", "Access Denied: You do not have permission to deactivate employees.");
+                }
+
+                var existing = _employeeContext.GetEmpGenInfoByEmpSysId(genInfo.EmpSysId);
+                if (existing == null)
+                {
+                    return RedirectToAction(nameof(Index)).WithWarning("Employee", "Employee record not found.");
+                }
+
+                if (existing.CurrStat == 0)
+                {
+                    return RedirectToAction(nameof(Index)).WithWarning("Employee", $"Employee {existing.FullName} ({existing.EmpId}) is already deactivated.");
+                }
+
+                existing.CurrStat = 0; // Status change to Inactive / Deactivated (no hard delete)
+                _dbCommitContext.commitChanges(LogEventTypes.UPD, existing, userEmpSysId);
+
+                return RedirectToAction(nameof(Index)).WithSuccess("Employee", $"Employee {existing.FullName} ({existing.EmpId}) deactivated successfully.");
             }
             catch (Exception ex)
             {

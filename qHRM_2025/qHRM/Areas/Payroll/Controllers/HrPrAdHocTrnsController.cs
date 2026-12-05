@@ -61,8 +61,8 @@ namespace qHRM.Areas.Payroll.Controllers
                 ViewBag.lstTrnTyp = lstTrnTyp;
                 ViewBag.lstMonths = lstMonths;
 
-                hrPrAdHocTrns.EmpSysId = lstEmp.FirstOrDefault().EmpSysId;
-                hrPrAdHocTrns.TrnTypId = lstTrnTyp.FirstOrDefault().TrnTypId;
+                hrPrAdHocTrns.EmpSysId = lstEmp.FirstOrDefault()?.EmpSysId ?? 0;
+                hrPrAdHocTrns.TrnTypId = lstTrnTyp.FirstOrDefault()?.TrnTypId ?? 0;
 
                 return PartialView("_HrPrAdHocTrns_Create", hrPrAdHocTrns);
             }
@@ -79,26 +79,49 @@ namespace qHRM.Areas.Payroll.Controllers
         {
             try
             {
+                ModelState.Remove("EmpSys");
+                ModelState.Remove("PrcLog");
+                ModelState.Remove("TrnTyp");
+                ModelState.Remove("Ref");
+                ModelState.Remove("ShtRmk");
+
+                hrPrAdHocTrns.Ref = (hrPrAdHocTrns.Ref ?? "").Trim();
+                hrPrAdHocTrns.Desc = (hrPrAdHocTrns.Desc ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(hrPrAdHocTrns.ShtRmk))
+                {
+                    hrPrAdHocTrns.ShtRmk = hrPrAdHocTrns.Desc.Length > 35
+                        ? hrPrAdHocTrns.Desc.Substring(0, 35)
+                        : hrPrAdHocTrns.Desc;
+                }
+                else
+                {
+                    hrPrAdHocTrns.ShtRmk = hrPrAdHocTrns.ShtRmk.Trim();
+                }
+
                 if (ModelState.IsValid)
                 {
                     try
                     {
-                        _dbCommitContext.commitChanges(LogEventTypes.INS, hrPrAdHocTrns, (int)HttpContext.Session.GetInt32("userEmpSysId"));
+                        hrPrAdHocTrns.RecStat = 1;
+                        hrPrAdHocTrns.CrtDateTime = DateTime.Now;
+                        int userEmpSysId = HttpContext.Session.GetInt32("userEmpSysId") ?? 1;
+                        hrPrAdHocTrns.CrtBy = userEmpSysId;
+                        _dbCommitContext.commitChanges(LogEventTypes.INS, hrPrAdHocTrns, userEmpSysId);
                         return RedirectToAction(nameof(Index)).WithSuccess("Ad-hoc Payment / Deductions", "Record Added Successfully");
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        return RedirectToAction(nameof(Index)).WithWarning("Ad-hoc Payment / Deductions", "Adding Record got failed");
+                        return RedirectToAction(nameof(Index)).WithWarning("Ad-hoc Payment / Deductions", "Adding Record failed: " + ex.Message);
                     }
                 }
                 else
                 {
-                    return RedirectToAction(nameof(Index));
+                    return RedirectToAction(nameof(Index)).WithWarning("Ad-hoc Payment / Deductions", "Validation failed for Adjustment record");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                return View();
+                return RedirectToAction(nameof(Index)).WithWarning("Ad-hoc Payment / Deductions", ex.Message);
             }
         }
 
@@ -136,6 +159,21 @@ namespace qHRM.Areas.Payroll.Controllers
                 ModelState.Remove("EmpSys");
                 ModelState.Remove("PrcLog");
                 ModelState.Remove("TrnTyp");
+                ModelState.Remove("Ref");
+                ModelState.Remove("ShtRmk");
+
+                hrPrAdHocTrns.Ref = (hrPrAdHocTrns.Ref ?? "").Trim();
+                hrPrAdHocTrns.Desc = (hrPrAdHocTrns.Desc ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(hrPrAdHocTrns.ShtRmk))
+                {
+                    hrPrAdHocTrns.ShtRmk = hrPrAdHocTrns.Desc.Length > 35
+                        ? hrPrAdHocTrns.Desc.Substring(0, 35)
+                        : hrPrAdHocTrns.Desc;
+                }
+                else
+                {
+                    hrPrAdHocTrns.ShtRmk = hrPrAdHocTrns.ShtRmk.Trim();
+                }
 
                 if (ModelState.IsValid)
                 {

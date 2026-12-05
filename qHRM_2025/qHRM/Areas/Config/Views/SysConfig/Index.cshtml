@@ -94,6 +94,36 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Separate Card: Password Reset Policy (Independent of Email Configuration) -->
+            <div class="card mb-4" style="border-top: 3px solid #540033;">
+                <div class="card-header bg-white font-weight-bold" style="color: #540033;">
+                    <i class="fas fa-key mr-2"></i>Password Reset Policy (Forgot Password)
+                </div>
+                <div class="card-body">
+                    <form asp-area="Config" asp-controller="SysConfig" asp-action="UpdatePasswordResetPolicy" method="post">
+                        @Html.AntiForgeryToken()
+                        @{
+                            bool allowQcsReset = ViewBag.AllowQcsEmailPasswordReset is bool b ? b : true;
+                        }
+                        <div class="form-group mb-3">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="chkAllowQcsReset"
+                                       name="allowQcsEmailPasswordReset" value="true" @(allowQcsReset ? "checked" : "") />
+                                <label class="custom-control-label font-weight-bold text-dark" for="chkAllowQcsReset">
+                                    Allow <code>@@qcs-qatar.com</code> email accounts to reset password via Forgot Password
+                                </label>
+                            </div>
+                            <small class="form-text text-muted mt-1">
+                                Saved separately from Email / SMTP Configuration. Uncheck this option to restrict password resets to external / personal email accounts only.
+                            </small>
+                        </div>
+                        <button type="submit" class="btn btn-sm text-white font-weight-bold px-4" style="background: #540033;">
+                            <i class="fas fa-save mr-1"></i> Save Password Reset Policy
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
     </main>
 </div>

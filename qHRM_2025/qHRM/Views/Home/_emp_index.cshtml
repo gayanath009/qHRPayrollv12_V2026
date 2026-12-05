@@ -226,7 +226,7 @@
 
                 <!-- Last Month Leave -->
                 <div class="col-xl-3 col-sm-6 mb-2">
-                    <div class="dashboard-metric-card metric-card-accent-rose">
+                    <div class="dashboard-metric-card metric-card-accent-rose" style="cursor: pointer;" onclick="openOnLeaveTodayModal();" title="Click to view leave details">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="metric-label">Last Month Leave</span>
                             <div class="metric-icon-box icon-box-rose">
@@ -235,7 +235,7 @@
                         </div>
                         <div class="d-flex justify-content-between align-items-end">
                             <div class="metric-value">
-                                <a href="/Leave/HrLvRegister/Index?tdyFltr=1">@ViewBag.leaveEmpCount</a>
+                                <a href="javascript:void(0);" onclick="event.stopPropagation(); openOnLeaveTodayModal();">@ViewBag.leaveEmpCount</a>
                             </div>
                             <span class="text-muted small" style="font-size: 0.7rem;">Days taken</span>
                         </div>
@@ -523,6 +523,7 @@
         </div>
     </div>
 </div>
+<partial name="_DashboardMetricModals" />
 
 <script>
     function toolbarClick(args) {

@@ -97,9 +97,30 @@
                         <span class="text-muted"><i class="far fa-comment-alt mr-2 text-secondary"></i> Reason:</span>
                         <span class="text-dark font-weight-500">@Model.Reason</span>
                     </div>
-                    <div class="d-flex justify-content-between @(Model.HasAttachment ? "mb-2 pb-1 border-bottom" : "")" style="border-color: #edf2f7 !important;">
+                    <div class="d-flex justify-content-between mb-2 pb-1 border-bottom" style="border-color: #edf2f7 !important;">
                         <span class="text-muted"><i class="fas fa-map-marker-alt mr-2 text-secondary"></i> Seating Location:</span>
                         <span class="text-dark font-weight-500">@(string.IsNullOrWhiteSpace(Model.SeatingLocation) ? "—" : Model.SeatingLocation)</span>
+                    </div>
+                    <div class="d-flex justify-content-between @(Model.HasAttachment ? "mb-2 pb-1 border-bottom" : "")" style="border-color: #edf2f7 !important;">
+                        <span class="text-muted"><i class="fas fa-user-check mr-2 text-secondary"></i> Previous Approver:</span>
+                        <span class="text-dark font-weight-500 text-right" style="max-width: 68%; word-break: break-word;">
+                            @if (!string.IsNullOrWhiteSpace(Model.PreviousApproverName))
+                            {
+                                <strong>@Model.PreviousApproverName</strong>
+                                @if (!string.IsNullOrWhiteSpace(Model.PreviousApproverComment))
+                                {
+                                    <text>: <span class="text-muted font-italic">&ldquo;@Model.PreviousApproverComment&rdquo;</span></text>
+                                }
+                                else
+                                {
+                                    <span class="text-muted"> (No comment)</span>
+                                }
+                            }
+                            else
+                            {
+                                <text>—</text>
+                            }
+                        </span>
                     </div>
                     @if (Model.HasAttachment)
                     {

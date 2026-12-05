@@ -62,7 +62,7 @@ namespace qHRM.Areas.Attendance.Controllers
             {
                 //No Access Granted
                 int grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
-                if (HttpContext.Session.GetString("ATN_REG") == null || !(grpId == 1 || grpId == 2 || grpId == 7))
+                if (HttpContext.Session.GetString("ATN_REG") == null || !(grpId == 1 || grpId == 2 || grpId == 3 || grpId == 6 || grpId == 7))
                     return RedirectToPage("/Account/Login", new { area = "Identity" });
 
                 //---Loads Permitted Employees ---//                
@@ -104,9 +104,9 @@ namespace qHRM.Areas.Attendance.Controllers
                 //Start | Usr Prv//
                 grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
                 var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x => x.PrvCode == "ATN_REG").FirstOrDefault();
-                ViewBag.RecAdd = objprv.RecAdd;
-                ViewBag.RecEdit = objprv.RecEdit;
-                ViewBag.RecDelete = objprv.RecDelete;
+                ViewBag.RecAdd = objprv?.RecAdd ?? (grpId == 1);
+                ViewBag.RecEdit = objprv?.RecEdit ?? (grpId == 1);
+                ViewBag.RecDelete = objprv?.RecDelete ?? (grpId == 1);
                 //End | Usr Prv//
 
                 return View();

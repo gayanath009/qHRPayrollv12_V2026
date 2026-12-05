@@ -327,7 +327,21 @@
                                     <div class="card">
                                         <div class="card-header" id="headingFour" style="cursor:pointer;" data-toggle="collapse" data-target="#collapseFour" aria-expanded="true" aria-controls="collapseFour">
                                             <h6 class="mb-0 d-flex justify-content-between align-items-center">
-                                                <span><i class="fas fa-id-card mr-2"></i>QID / Visa Details</span>
+                                                <span class="d-flex align-items-center flex-wrap" style="gap: 12px;">
+                                                    <span><i class="fas fa-id-card mr-2"></i>QID / Visa Details</span>
+                                                    <div class="d-inline-flex align-items-center px-2 py-1 rounded"
+                                                         style="background-color: #fdf2f8 !important; border: 1px solid #540033 !important; cursor: pointer; user-select: none;"
+                                                         onclick="event.stopPropagation(); var cb = document.getElementById('chkSkipQidValidation'); if (event.target !== cb) { cb.checked = !cb.checked; $(cb).trigger('change'); }"
+                                                         title="Check this to skip QID / Visa Details validation when updating other employee information">
+                                                        <input type="checkbox" id="chkSkipQidValidation" name="SkipQidValidation" value="true"
+                                                               style="width: 15px !important; height: 15px !important; margin: 0 6px 0 0 !important; cursor: pointer; flex-shrink: 0;"
+                                                               @(ViewBag.SkipQidValidation == true ? "checked" : "") />
+                                                        <strong id="lblSkipQidText"
+                                                                style="color: #540033 !important; -webkit-text-fill-color: #540033 !important; font-size: 0.78rem !important; font-weight: 700 !important; line-height: 1.2 !important; display: inline-block !important; opacity: 1 !important; visibility: visible !important; white-space: nowrap !important;">
+                                                            Skip QID / Visa Validation
+                                                        </strong>
+                                                    </div>
+                                                </span>
                                                 <i class="fas fa-chevron-down text-muted"></i>
                                             </h6>
                                         </div>
@@ -517,8 +531,39 @@
             });
 
             $('.select2-dropdown').on('change', function () {
+                if ($(this).hasClass('skip-qid-ignore')) return;
                 try { $(this).valid(); } catch (e) { }
             });
+
+            function applySkipQidValidation(skip) {
+                var $fields = $('#collapseFour').find('input, select, textarea');
+                var $form = $('#chkSkipQidValidation').closest('form');
+                var validator = $form.data('validator');
+
+                if (skip) {
+                    $fields.addClass('skip-qid-ignore').removeClass('input-validation-error');
+                    $('#collapseFour').find('.field-validation-error')
+                        .removeClass('field-validation-error')
+                        .addClass('field-validation-valid')
+                        .empty();
+                    if (validator) {
+                        validator.settings.ignore = ':hidden, .skip-qid-ignore';
+                    }
+                } else {
+                    $fields.removeClass('skip-qid-ignore');
+                    if (validator) {
+                        validator.settings.ignore = ':hidden';
+                    }
+                }
+            }
+
+            $('#chkSkipQidValidation').on('change', function () {
+                applySkipQidValidation($(this).is(':checked'));
+            });
+
+            if ($('#chkSkipQidValidation').is(':checked')) {
+                applySkipQidValidation(true);
+            }
         });
     </script>
 }

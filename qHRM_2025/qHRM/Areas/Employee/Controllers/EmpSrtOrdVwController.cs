@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using qHRM.Areas.Employee.Data;
@@ -53,6 +53,9 @@ namespace qHRM.Areas.Employee.Controllers
             int entId = HttpContext.Session.GetInt32("userEntId") ?? 1;
             var empSrtOrdVw = _employeeContext.GetEmpSrtOdrVws(entId, empSysId).FirstOrDefault();
             if (empSrtOrdVw == null) return NotFound();
+            empSrtOrdVw.ex_EmpSrtOrd = empSrtOrdVw.EmpSrtOrd > 0
+                ? empSrtOrdVw.EmpSrtOrd
+                : (empSrtOrdVw.DeptSrtOrd * 100000 + 1);
             return PartialView("_EmpSrtOrdVw_Updt", empSrtOrdVw);
         }
 
@@ -70,10 +73,24 @@ namespace qHRM.Areas.Employee.Controllers
                     return Unauthorized();
                 }
 
-                var nwSrtOrd = empSrtOrdVw.DeptSrtOrd * 1000000 + empSrtOrdVw.ex_EmpSrtOrd;
-                if (empSrtOrdVw.EmpSrtOrd != nwSrtOrd)
+                if (empSrtOrdVw.ex_EmpSrtOrd <= 0)
                 {
-                    var empGenInfo = _employeeContext.GetEmpGenInfoByEmpSysId(empSrtOrdVw.EmpSysId);
+                    return RedirectToAction(nameof(Index)).WithWarning("Employee Sort Order", "Please enter a valid positive sort order");
+                }
+
+                var empGenInfo = _employeeContext.GetEmpGenInfoByEmpSysId(empSrtOrdVw.EmpSysId);
+                if (empGenInfo == null)
+                {
+                    return RedirectToAction(nameof(Index)).WithWarning("Employee Sort Order", "Employee record not found");
+                }
+
+                const int deptMultiplier = 100000;
+                int nwSrtOrd = empSrtOrdVw.ex_EmpSrtOrd >= deptMultiplier
+                    ? empSrtOrdVw.ex_EmpSrtOrd
+                    : (empSrtOrdVw.DeptSrtOrd * deptMultiplier + empSrtOrdVw.ex_EmpSrtOrd);
+
+                if ((empGenInfo.SrtOrd ?? 0) != nwSrtOrd)
+                {
                     empGenInfo.SrtOrd = nwSrtOrd;
                     int userEmpSysId = HttpContext.Session.GetInt32("userEmpSysId") ?? 0;
                     _dbCommitContext.commitChanges(LogEventTypes.UPD, empGenInfo, userEmpSysId);
@@ -83,9 +100,9 @@ namespace qHRM.Areas.Employee.Controllers
                 else
                     return RedirectToAction(nameof(Index)).WithSuccess("Employee Sort Order", "No changes found to update");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return RedirectToAction(nameof(Index)).WithWarning("Employee Sort Order Group", "Update Record got failed");
+                return RedirectToAction(nameof(Index)).WithWarning("Employee Sort Order", "Update Record failed: " + ex.Message);
             }
         }
     }

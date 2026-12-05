@@ -1,0 +1,314 @@
+@* Reusable Dashboard Metric Detail Modals: On Leave Today, Remote / WFH Today, Turnover (Last 3M) *@
+<style>
+    .dash-metric-modal .modal-header {
+        background: linear-gradient(135deg, #540033 0%, #760c4b 100%) !important;
+        color: #ffffff !important;
+        border-bottom: none;
+    }
+    .dash-metric-modal .modal-title,
+    .dash-metric-modal .close {
+        color: #ffffff !important;
+    }
+    .dash-metric-modal table thead th {
+        background-color: #540033 !important;
+        color: #ffffff !important;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        border: none;
+    }
+    .dash-metric-modal table tbody td {
+        color: #1e293b !important;
+        font-size: 0.84rem;
+        vertical-align: middle;
+    }
+    .leave-filter-btn {
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155 !important;
+        border-radius: 20px;
+        padding: 0.3rem 0.85rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .leave-filter-btn:hover {
+        border-color: #540033;
+        background: #fdf2f8;
+        color: #540033 !important;
+    }
+    .leave-filter-btn.active {
+        background: #540033 !important;
+        border-color: #540033 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 6px rgba(84, 0, 51, 0.25);
+    }
+</style>
+
+<!-- 1. On Leave Modal (Now + Upcoming 5 / 10 / 15 / 20 / 30 Days) -->
+<div class="modal fade dash-metric-modal" id="modalOnLeaveToday" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 12px; overflow: hidden;">
+            <div class="modal-header py-3">
+                <h5 class="modal-title font-weight-bold mb-0" id="onLeaveModalTitle">
+                    <i class="fas fa-calendar-minus mr-2"></i>Employees On Leave
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom" style="gap: 8px;">
+                    <div class="d-flex flex-wrap align-items-center" id="onLeaveFilterBar" style="gap: 6px;">
+                        <button type="button" class="leave-filter-btn active" data-days="0" onclick="loadOnLeaveModalData(0);">
+                            <i class="fas fa-calendar-day mr-1"></i>On Leave Now
+                        </button>
+                        <button type="button" class="leave-filter-btn" data-days="5" onclick="loadOnLeaveModalData(5);">Next 5 Days</button>
+                        <button type="button" class="leave-filter-btn" data-days="10" onclick="loadOnLeaveModalData(10);">Next 10 Days</button>
+                        <button type="button" class="leave-filter-btn" data-days="15" onclick="loadOnLeaveModalData(15);">Next 15 Days</button>
+                        <button type="button" class="leave-filter-btn" data-days="20" onclick="loadOnLeaveModalData(20);">Next 20 Days</button>
+                        <button type="button" class="leave-filter-btn" data-days="30" onclick="loadOnLeaveModalData(30);">Next 30 Days</button>
+                    </div>
+                    <div class="small text-muted font-weight-bold" id="onLeaveRangeSummary"></div>
+                </div>
+                <div id="onLeaveTodayBody">
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                        <div>Loading employees on leave...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Remote / WFH Today Modal -->
+<div class="modal fade dash-metric-modal" id="modalRemoteWfhToday" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 12px; overflow: hidden;">
+            <div class="modal-header py-3">
+                <h5 class="modal-title font-weight-bold mb-0">
+                    <i class="fas fa-laptop-house mr-2"></i>Employees on Remote / WFH Today (@DateTime.Today.ToString("dd MMM yyyy"))
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3" id="remoteWfhTodayBody">
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                    <div>Loading Remote / WFH employees...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Turnover (Last 3M) Modal -->
+<div class="modal fade dash-metric-modal" id="modalTurnover3M" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 12px; overflow: hidden;">
+            <div class="modal-header py-3">
+                <h5 class="modal-title font-weight-bold mb-0">
+                    <i class="fas fa-exchange-alt mr-2"></i>Employee Turnover Details (Last 3 Months)
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3" id="turnover3MBody">
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                    <div>Loading employee turnover details...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function escHtmlDash(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function openOnLeaveTodayModal(initialDays) {
+        var $modal = $('#modalOnLeaveToday');
+        if ($modal.parent()[0] !== document.body) $modal.appendTo('body');
+        $modal.modal('show');
+        loadOnLeaveModalData(typeof initialDays === 'number' ? initialDays : 0);
+    }
+
+    function loadOnLeaveModalData(days) {
+        $('#onLeaveFilterBar .leave-filter-btn').removeClass('active');
+        $('#onLeaveFilterBar .leave-filter-btn[data-days="' + days + '"]').addClass('active');
+        $('#onLeaveRangeSummary').html('');
+        $('#onLeaveTodayBody').html('<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin fa-2x mb-2"></i><div>Loading leave records...</div></div>');
+
+        $.get('/Home/GetOnLeaveTodayDetails', { days: days })
+            .done(function (res) {
+                if (!res || !res.success) {
+                    $('#onLeaveTodayBody').html('<div class="alert alert-danger mb-0">' + escHtmlDash(res && res.message ? res.message : 'Unable to load leave details.') + '</div>');
+                    return;
+                }
+                var rows = res.data || [];
+                var label = res.filterLabel || (days === 0 ? 'On Leave Now' : ('Next ' + days + ' Days'));
+                $('#onLeaveModalTitle').html('<i class="fas fa-calendar-minus mr-2"></i>Employees On Leave &mdash; ' + escHtmlDash(label));
+                $('#onLeaveRangeSummary').html('<span class="badge badge-pill px-3 py-1" style="background:#fdf2f8;color:#540033;border:1px solid #fbcfe8;">' + rows.length + ' Record(s)</span>');
+
+                if (rows.length === 0) {
+                    var emptyMsg = days === 0
+                        ? 'No employees are currently on leave today.'
+                        : ('No employees are scheduled to go on leave in the next ' + days + ' days.');
+                    $('#onLeaveTodayBody').html('<div class="text-center py-5 text-muted"><i class="fas fa-check-circle text-success fa-2x mb-2 d-block"></i>' + escHtmlDash(emptyMsg) + '</div>');
+                    return;
+                }
+                var html = '<div class="table-responsive"><table class="table table-hover table-bordered mb-0"><thead><tr>' +
+                    '<th>Emp ID</th><th>Employee Name</th><th>Department</th><th>Leave Type</th><th>From</th><th>To</th><th class="text-center">Days</th><th>Status</th><th>Seating Location</th><th>Reason / Note</th>' +
+                    '</tr></thead><tbody>';
+                rows.forEach(function (r) {
+                    html += '<tr>' +
+                        '<td class="font-weight-bold">' + escHtmlDash(r.empId) + '</td>' +
+                        '<td class="font-weight-bold">' + escHtmlDash(r.fullName) + '<div class="small text-muted">' + escHtmlDash(r.designation) + '</div></td>' +
+                        '<td>' + escHtmlDash(r.department) + '</td>' +
+                        '<td><span class="badge badge-light border">' + escHtmlDash(r.leaveType) + '</span></td>' +
+                        '<td>' + escHtmlDash(r.startDate) + '</td>' +
+                        '<td>' + escHtmlDash(r.endDate) + '</td>' +
+                        '<td class="text-center font-weight-bold">' + escHtmlDash(r.days) + '</td>' +
+                        '<td><span class="badge badge-success px-2 py-1">' + escHtmlDash(r.status) + '</span></td>' +
+                        '<td>' + escHtmlDash(r.seatingLocation) + '</td>' +
+                        '<td>' + escHtmlDash(r.note) + '</td>' +
+                        '</tr>';
+                });
+                html += '</tbody></table></div>';
+                $('#onLeaveTodayBody').html(html);
+            })
+            .fail(function () {
+                $('#onLeaveTodayBody').html('<div class="alert alert-danger mb-0">Error loading employees on leave.</div>');
+            });
+    }
+
+    function openRemoteWfhTodayModal() {
+        var $modal = $('#modalRemoteWfhToday');
+        if ($modal.parent()[0] !== document.body) $modal.appendTo('body');
+        $('#remoteWfhTodayBody').html('<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin fa-2x mb-2"></i><div>Loading Remote / WFH employees...</div></div>');
+        $modal.modal('show');
+
+        $.get('/Home/GetRemoteWfhTodayDetails')
+            .done(function (res) {
+                if (!res || !res.success) {
+                    $('#remoteWfhTodayBody').html('<div class="alert alert-danger mb-0">' + escHtmlDash(res && res.message ? res.message : 'Unable to load Remote / WFH details.') + '</div>');
+                    return;
+                }
+                var rows = res.data || [];
+                if (rows.length === 0) {
+                    $('#remoteWfhTodayBody').html('<div class="text-center py-5 text-muted"><i class="fas fa-laptop-house text-muted fa-2x mb-2 d-block"></i>No employees are on Remote / WFH today.</div>');
+                    return;
+                }
+                var html = '<div class="table-responsive"><table class="table table-hover table-bordered mb-0"><thead><tr>' +
+                    '<th>Emp ID</th><th>Employee Name</th><th>Department</th><th>Category</th><th>From</th><th>To</th><th>Status</th><th>Reason / Remarks</th>' +
+                    '</tr></thead><tbody>';
+                rows.forEach(function (r) {
+                    html += '<tr>' +
+                        '<td class="font-weight-bold">' + escHtmlDash(r.empId) + '</td>' +
+                        '<td class="font-weight-bold">' + escHtmlDash(r.fullName) + '</td>' +
+                        '<td>' + escHtmlDash(r.department) + '</td>' +
+                        '<td><span class="badge badge-info px-2 py-1">' + escHtmlDash(r.category) + '</span></td>' +
+                        '<td>' + escHtmlDash(r.startDate) + '</td>' +
+                        '<td>' + escHtmlDash(r.endDate) + '</td>' +
+                        '<td><span class="badge badge-success px-2 py-1">' + escHtmlDash(r.status) + '</span></td>' +
+                        '<td>' + escHtmlDash(r.reason) + '</td>' +
+                        '</tr>';
+                });
+                html += '</tbody></table></div>';
+                $('#remoteWfhTodayBody').html(html);
+            })
+            .fail(function () {
+                $('#remoteWfhTodayBody').html('<div class="alert alert-danger mb-0">Error loading Remote / WFH details.</div>');
+            });
+    }
+
+    function openTurnover3MModal() {
+        var $modal = $('#modalTurnover3M');
+        if ($modal.parent()[0] !== document.body) $modal.appendTo('body');
+        $('#turnover3MBody').html('<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin fa-2x mb-2"></i><div>Loading employee turnover details...</div></div>');
+        $modal.modal('show');
+
+        $.get('/Home/GetTurnoverLast3MDetails')
+            .done(function (res) {
+                if (!res || !res.success) {
+                    $('#turnover3MBody').html('<div class="alert alert-danger mb-0">' + escHtmlDash(res && res.message ? res.message : 'Unable to load turnover details.') + '</div>');
+                    return;
+                }
+                var joined = res.joined || [];
+                var left = res.left || [];
+                var rangeLabel = (res.fromDate && res.toDate) ? (res.fromDate + ' – ' + res.toDate) : 'Last 90 Days';
+
+                var html = '<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">' +
+                    '<div class="small text-muted font-weight-bold"><i class="fas fa-calendar-alt mr-1"></i>Period: ' + escHtmlDash(rangeLabel) + '</div>' +
+                    '<div class="d-flex" style="gap:8px;">' +
+                    '<span class="badge badge-success px-3 py-2" style="font-size:0.8rem;"><i class="fas fa-user-plus mr-1"></i>+' + joined.length + ' Newly Joined</span>' +
+                    '<span class="badge badge-danger px-3 py-2" style="font-size:0.8rem;"><i class="fas fa-user-minus mr-1"></i>-' + left.length + ' Left / Separated</span>' +
+                    '</div></div>';
+
+                if (joined.length === 0 && left.length === 0) {
+                    html += '<div class="text-center py-5 text-muted"><i class="fas fa-users fa-2x mb-2 d-block"></i>No employee turnover recorded in the last 3 months.</div>';
+                    $('#turnover3MBody').html(html);
+                    return;
+                }
+
+                html += '<h6 class="font-weight-bold text-success mb-2"><i class="fas fa-user-plus mr-1"></i>Newly Joined (' + joined.length + ')</h6>';
+                if (joined.length === 0) {
+                    html += '<div class="small text-muted mb-3">No new joiners in this period.</div>';
+                } else {
+                    html += '<div class="table-responsive mb-4"><table class="table table-sm table-hover table-bordered mb-0"><thead><tr>' +
+                        '<th>Emp ID</th><th>Employee Name</th><th>Department</th><th>Designation</th><th>Joined Date</th>' +
+                        '</tr></thead><tbody>';
+                    joined.forEach(function (r) {
+                        html += '<tr><td class="font-weight-bold">' + escHtmlDash(r.empId) + '</td>' +
+                            '<td class="font-weight-bold">' + escHtmlDash(r.fullName) + '</td>' +
+                            '<td>' + escHtmlDash(r.department) + '</td>' +
+                            '<td>' + escHtmlDash(r.designation) + '</td>' +
+                            '<td><span class="badge badge-success px-2 py-1">' + escHtmlDash(r.date) + '</span></td></tr>';
+                    });
+                    html += '</tbody></table></div>';
+                }
+
+                html += '<h6 class="font-weight-bold text-danger mb-2"><i class="fas fa-user-minus mr-1"></i>Left / Separated (' + left.length + ')</h6>';
+                if (left.length === 0) {
+                    html += '<div class="small text-muted">No separations in this period.</div>';
+                } else {
+                    html += '<div class="table-responsive"><table class="table table-sm table-hover table-bordered mb-0"><thead><tr>' +
+                        '<th>Emp ID</th><th>Employee Name</th><th>Department</th><th>Designation</th><th>Service End Date</th>' +
+                        '</tr></thead><tbody>';
+                    left.forEach(function (r) {
+                        html += '<tr><td class="font-weight-bold">' + escHtmlDash(r.empId) + '</td>' +
+                            '<td class="font-weight-bold">' + escHtmlDash(r.fullName) + '</td>' +
+                            '<td>' + escHtmlDash(r.department) + '</td>' +
+                            '<td>' + escHtmlDash(r.designation) + '</td>' +
+                            '<td><span class="badge badge-danger px-2 py-1">' + escHtmlDash(r.date) + '</span></td></tr>';
+                    });
+                    html += '</tbody></table></div>';
+                }
+
+                $('#turnover3MBody').html(html);
+            })
+            .fail(function () {
+                $('#turnover3MBody').html('<div class="alert alert-danger mb-0">Error loading turnover details.</div>');
+            });
+    }
+</script>

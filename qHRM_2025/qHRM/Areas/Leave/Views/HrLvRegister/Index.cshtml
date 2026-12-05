@@ -242,7 +242,7 @@
                                     <!-- <e-grid-column field="" headerText="" template="#_rejoin" width="50"></e-grid-column> -->
                                     <e-grid-column field="" headerText="" template="#_edit"   width="50"></e-grid-column>
                                 }
-                                @if (ViewBag.RecDelete == true)
+                                @if (ViewBag.CanCancelLeave == true)
                                 {
                                     <e-grid-column field="" headerText="" template="#_delete" width="50"></e-grid-column>
                                 }
@@ -298,12 +298,12 @@
                         </div>
                     </div>
                     <!--Edit-->
-                    <!--Delete-->
+                    <!--Cancel Leave (Admin Only)-->
                     <div class="modal" id="modalDelete" tabindex="-1" role="dialog">
                         <div class="modal-dialog" role="document">
                             <div class="modal-content">
                                 <div class="modal-header">
-                                    <h5 class="modal-title">Remove Leave</h5>
+                                    <h5 class="modal-title"><i class="fas fa-ban text-danger mr-2"></i>Cancel Leave</h5>
                                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                         <span aria-hidden="true">&times;</span>
                                     </button>
@@ -469,46 +469,81 @@
 
                                     <!-- Summary KPI Cards (Centered 2 Cards) -->
                                     <div class="row mb-3 justify-content-center">
-                                        <div class="col-md-5 col-lg-4 mb-2">
-                                            <div class="card border-0 shadow-sm bg-white" style="border-left: 4px solid #36b9cc !important; border-radius: 8px;">
-                                                <div class="card-body py-3 text-center">
+                                        <div class="col-6 col-md-5 col-lg-4 mb-2">
+                                            <div class="card border-0 shadow-sm bg-white h-100" style="border-left: 4px solid #36b9cc !important; border-radius: 8px;">
+                                                <div class="card-body py-2 py-md-3 text-center">
                                                     <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
                                                         <i class="fas fa-spinner fa-spin mr-1"></i> Total In Progress
                                                     </div>
-                                                    <div class="h3 mb-0 font-weight-bold text-info" id="kpiTotalInProgress">0 days</div>
+                                                    <div class="h4 h3-md mb-0 font-weight-bold text-info" id="kpiTotalInProgress">0 days</div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-md-5 col-lg-4 mb-2">
-                                            <div class="card border-0 shadow-sm bg-white" style="border-left: 4px solid #f6c23e !important; border-radius: 8px;">
-                                                <div class="card-body py-3 text-center">
+                                        <div class="col-6 col-md-5 col-lg-4 mb-2">
+                                            <div class="card border-0 shadow-sm bg-white h-100" style="border-left: 4px solid #f6c23e !important; border-radius: 8px;">
+                                                <div class="card-body py-2 py-md-3 text-center">
                                                     <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
                                                         <i class="fas fa-check-circle mr-1"></i> Total Used / Approved
                                                     </div>
-                                                    <div class="h3 mb-0 font-weight-bold text-gray-800" id="kpiTotalUsed">0 days</div>
+                                                    <div class="h4 h3-md mb-0 font-weight-bold" style="color: #1e293b !important;" id="kpiTotalUsed">0 days</div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
                                     <!-- Nav Tabs -->
-                                    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+                                    <ul class="nav nav-pills mb-3 flex-nowrap" id="pills-tab" role="tablist" style="gap: 6px;">
                                         <li class="nav-item" role="presentation">
-                                            <a class="nav-link active font-weight-bold" id="pills-balance-tab" data-toggle="pill" href="#pills-balance" role="tab" aria-controls="pills-balance" aria-selected="true">
+                                            <a class="nav-link active font-weight-bold" id="pills-balance-tab" data-toggle="pill" href="#pills-balance" role="tab" aria-controls="pills-balance" aria-selected="true" style="font-size: 0.85rem; padding: 0.45rem 0.85rem;">
                                                 <i class="fas fa-table mr-1"></i> Current Balances
                                             </a>
                                         </li>
                                         <li class="nav-item" role="presentation">
-                                            <a class="nav-link font-weight-bold" id="pills-audit-tab" data-toggle="pill" href="#pills-audit" role="tab" aria-controls="pills-audit" aria-selected="false">
+                                            <a class="nav-link font-weight-bold" id="pills-audit-tab" data-toggle="pill" href="#pills-audit" role="tab" aria-controls="pills-audit" aria-selected="false" style="font-size: 0.85rem; padding: 0.45rem 0.85rem;">
                                                 <i class="fas fa-history mr-1"></i> Balance Transaction Ledger
                                             </a>
                                         </li>
                                     </ul>
 
+                                    <style>
+                                        #tblLeaveBalances tbody td,
+                                        #tblBalanceAudit tbody td {
+                                            color: #1e293b !important;
+                                            vertical-align: middle;
+                                        }
+                                        .mobile-bal-card {
+                                            background: #ffffff;
+                                            border: 1px solid #e2e8f0;
+                                            border-left: 4px solid #540033;
+                                            border-radius: 10px;
+                                            padding: 12px 14px;
+                                            margin-bottom: 10px;
+                                            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+                                        }
+                                        .mobile-bal-stat {
+                                            background: #f8fafc;
+                                            border: 1px solid #edf2f7;
+                                            border-radius: 6px;
+                                            padding: 6px 4px;
+                                            text-align: center;
+                                        }
+                                        .mobile-bal-stat-lbl {
+                                            font-size: 0.68rem;
+                                            text-transform: uppercase;
+                                            color: #64748b;
+                                            font-weight: 700;
+                                        }
+                                        .mobile-bal-stat-val {
+                                            font-size: 0.95rem;
+                                            font-weight: 700;
+                                            color: #1e293b;
+                                        }
+                                    </style>
+
                                     <div class="tab-content" id="pills-tabContent">
-                                        <!-- Tab 1: Balances Table -->
+                                        <!-- Tab 1: Balances Table (Desktop) + Cards (Mobile) -->
                                         <div class="tab-pane fade show active" id="pills-balance" role="tabpanel" aria-labelledby="pills-balance-tab">
-                                            <div class="card border-0 shadow-sm">
+                                            <div class="card border-0 shadow-sm d-none d-md-block">
                                                 <div class="table-responsive">
                                                     <table class="table table-hover mb-0" id="tblLeaveBalances">
                                                         <thead class="thead-light">
@@ -528,11 +563,14 @@
                                                     </table>
                                                 </div>
                                             </div>
+                                            <div id="mobileLeaveBalancesBody" class="d-block d-md-none">
+                                                <div class="text-center py-3 text-muted">Loading balances...</div>
+                                            </div>
                                         </div>
 
-                                        <!-- Tab 2: Audit History -->
+                                        <!-- Tab 2: Audit History (Desktop Table + Mobile Cards) -->
                                         <div class="tab-pane fade" id="pills-audit" role="tabpanel" aria-labelledby="pills-audit-tab">
-                                            <div class="card border-0 shadow-sm">
+                                            <div class="card border-0 shadow-sm d-none d-md-block">
                                                 <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
                                                     <table class="table table-hover mb-0" id="tblBalanceAudit">
                                                         <thead class="thead-light">
@@ -551,6 +589,9 @@
                                                         </tbody>
                                                     </table>
                                                 </div>
+                                            </div>
+                                            <div id="mobileBalanceAuditBody" class="d-block d-md-none" style="max-height: 420px; overflow-y: auto;">
+                                                <div class="text-center py-3 text-muted">No transactions recorded yet.</div>
                                             </div>
                                         </div>
                                     </div>
@@ -583,9 +624,11 @@
 </script>
 <script type="text/x-template" id="_delete">
     <div class="org-actions-wrapper">
-        <a href="#" class="org-action-btn org-action-delete" onclick="deleteFunc(${LvId}); return false;" title="Delete">
-            <i class="fas fa-trash-alt"></i>
+        ${if(WfStat !== 'Cancelled')}
+        <a href="#" class="org-action-btn org-action-delete" onclick="deleteFunc(${LvId}); return false;" title="Cancel Leave">
+            <i class="fas fa-ban"></i>
         </a>
+        ${/if}
     </div>
 </script>
 
@@ -1036,7 +1079,9 @@
         var empSysId = currentBalanceEmpSysId || $('#modalBalEmpSelect').val() || 1;
 
         $('#tblLeaveBalancesBody').html('<tr><td colspan="7" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Loading balances...</td></tr>');
+        $('#mobileLeaveBalancesBody').html('<div class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Loading balances...</div>');
         $('#tblBalanceAuditBody').html('<tr><td colspan="7" class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Loading transactions...</td></tr>');
+        $('#mobileBalanceAuditBody').html('<div class="text-center py-3 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Loading transactions...</div>');
 
         // Fetch balances summary
         $.ajax({
@@ -1068,6 +1113,7 @@
                     $('#kpiTotalUsed').text(totUsed + ' days');
 
                     var html = '';
+                    var mobileHtml = '';
                     var list = data.leaveBalances || data.LeaveBalances || data.balances || data.Balances;
                     if (list && list.length > 0) {
                         list.forEach(function (b) {
@@ -1088,8 +1134,8 @@
                                     ltName +
                                     (ruleNotice ? '<br><small class="text-muted" style="font-weight:normal;">' + ruleNotice + '</small>' : '') +
                                 '</td>' +
-                                '<td><span class="badge badge-light border">' + ltCode + '</span></td>' +
-                                '<td class="text-center font-weight-bold">' + ent + '</td>' +
+                                '<td><span class="badge badge-light border text-dark">' + ltCode + '</span></td>' +
+                                '<td class="text-center font-weight-bold" style="color:#1e293b !important;">' + ent + '</td>' +
                                 '<td class="text-center text-info font-weight-bold">' + inProg + '</td>' +
                                 '<td class="text-center text-danger font-weight-bold">' + used + '</td>' +
                                 '<td class="text-center"><span class="badge ' + badgeClass + ' px-2 py-1" style="font-size:0.9rem;">' + rem + ' days</span></td>' +
@@ -1100,17 +1146,41 @@
                                     '<small class="text-muted">' + pct + '% utilized</small>' +
                                 '</td>' +
                             '</tr>';
+
+                            mobileHtml += '<div class="mobile-bal-card">' +
+                                '<div class="d-flex justify-content-between align-items-start mb-1">' +
+                                    '<div>' +
+                                        '<div class="font-weight-bold" style="color:#0f172a;font-size:0.95rem;">' + ltName + '</div>' +
+                                        '<span class="badge badge-light border text-dark" style="font-size:0.7rem;">' + ltCode + '</span>' +
+                                    '</div>' +
+                                    '<span class="badge ' + badgeClass + ' px-2 py-1" style="font-size:0.85rem;">' + rem + ' days left</span>' +
+                                '</div>' +
+                                (ruleNotice ? '<div class="text-muted mb-2" style="font-size:0.76rem;line-height:1.35;">' + ruleNotice + '</div>' : '') +
+                                '<div class="row no-gutters mb-2" style="gap:6px;display:grid;grid-template-columns:repeat(3,1fr);">' +
+                                    '<div class="mobile-bal-stat"><div class="mobile-bal-stat-lbl">Entitlement</div><div class="mobile-bal-stat-val">' + ent + '</div></div>' +
+                                    '<div class="mobile-bal-stat"><div class="mobile-bal-stat-lbl">In Progress</div><div class="mobile-bal-stat-val text-info">' + inProg + '</div></div>' +
+                                    '<div class="mobile-bal-stat"><div class="mobile-bal-stat-lbl">Used</div><div class="mobile-bal-stat-val text-danger">' + used + '</div></div>' +
+                                '</div>' +
+                                '<div class="progress" style="height: 8px; border-radius: 4px;">' +
+                                    '<div class="progress-bar ' + barClass + '" role="progressbar" style="width: ' + pct + '%;"></div>' +
+                                '</div>' +
+                                '<div class="text-right text-muted mt-1" style="font-size:0.72rem;">' + pct + '% utilized</div>' +
+                            '</div>';
                         });
                     } else {
                         html = '<tr><td colspan="7" class="text-center py-3 text-muted">No active leave entitlements configured for this year.</td></tr>';
+                        mobileHtml = '<div class="text-center py-3 text-muted">No active leave entitlements configured for this year.</div>';
                     }
                     $('#tblLeaveBalancesBody').html(html);
+                    $('#mobileLeaveBalancesBody').html(mobileHtml);
                 } else {
                     $('#tblLeaveBalancesBody').html('<tr><td colspan="7" class="text-center py-3 text-danger">Failed to load leave balances: ' + (res.message || 'Unknown error') + '</td></tr>');
+                    $('#mobileLeaveBalancesBody').html('<div class="text-center py-3 text-danger">Failed to load leave balances.</div>');
                 }
             },
             error: function (xhr, status, error) {
                 $('#tblLeaveBalancesBody').html('<tr><td colspan="7" class="text-center py-3 text-danger">Error contacting server (' + error + ').</td></tr>');
+                $('#mobileLeaveBalancesBody').html('<div class="text-center py-3 text-danger">Error contacting server.</div>');
             }
         });
 
@@ -1123,6 +1193,7 @@
             success: function (res) {
                 if (res.success && res.data) {
                     var html = '';
+                    var mobileAuditHtml = '';
                     if (res.data.length > 0) {
                         res.data.forEach(function (tx) {
                             var delta = tx.days !== undefined ? tx.days : (tx.Days !== undefined ? tx.Days : (tx.deltaDays !== undefined ? tx.deltaDays : 0));
@@ -1139,24 +1210,44 @@
 
                             html += '<tr>' +
                                 '<td class="text-muted" style="font-size: 0.85rem;">' + dtDisplay + '</td>' +
-                                '<td class="font-weight-bold">' + ltName + '</td>' +
+                                '<td class="font-weight-bold" style="color:#1e293b !important;">' + ltName + '</td>' +
                                 '<td><span class="badge badge-secondary">' + trnType + '</span></td>' +
                                 '<td class="text-center">' + deltaBadge + '</td>' +
-                                '<td class="text-center">' + balBf + '</td>' +
+                                '<td class="text-center" style="color:#1e293b !important;">' + balBf + '</td>' +
                                 '<td class="text-center font-weight-bold text-primary">' + balAf + '</td>' +
                                 '<td><small class="text-muted">' + rmks + '</small></td>' +
                             '</tr>';
+
+                            mobileAuditHtml += '<div class="mobile-bal-card">' +
+                                '<div class="d-flex justify-content-between align-items-center mb-1">' +
+                                    '<div>' +
+                                        '<span class="font-weight-bold" style="color:#0f172a;font-size:0.9rem;">' + ltName + '</span> ' +
+                                        '<span class="badge badge-secondary" style="font-size:0.7rem;">' + trnType + '</span>' +
+                                    '</div>' +
+                                    deltaBadge +
+                                '</div>' +
+                                '<div class="text-muted mb-2" style="font-size:0.75rem;"><i class="far fa-clock mr-1"></i>' + dtDisplay + '</div>' +
+                                '<div class="mb-2" style="gap:6px;display:grid;grid-template-columns:repeat(2,1fr);">' +
+                                    '<div class="mobile-bal-stat"><div class="mobile-bal-stat-lbl">Before</div><div class="mobile-bal-stat-val">' + balBf + '</div></div>' +
+                                    '<div class="mobile-bal-stat"><div class="mobile-bal-stat-lbl">After</div><div class="mobile-bal-stat-val text-primary">' + balAf + '</div></div>' +
+                                '</div>' +
+                                '<div class="text-muted" style="font-size:0.76rem;line-height:1.35;">' + rmks + '</div>' +
+                            '</div>';
                         });
                     } else {
                         html = '<tr><td colspan="7" class="text-center py-3 text-muted">No transaction ledger entries recorded.</td></tr>';
+                        mobileAuditHtml = '<div class="text-center py-3 text-muted">No transaction ledger entries recorded.</div>';
                     }
                     $('#tblBalanceAuditBody').html(html);
+                    $('#mobileBalanceAuditBody').html(mobileAuditHtml);
                 } else {
                     $('#tblBalanceAuditBody').html('<tr><td colspan="7" class="text-center py-3 text-danger">Failed to load transaction history.</td></tr>');
+                    $('#mobileBalanceAuditBody').html('<div class="text-center py-3 text-danger">Failed to load transaction history.</div>');
                 }
             },
             error: function (xhr, status, error) {
                 $('#tblBalanceAuditBody').html('<tr><td colspan="7" class="text-center py-3 text-danger">Error loading transactions.</td></tr>');
+                $('#mobileBalanceAuditBody').html('<div class="text-center py-3 text-danger">Error loading transactions.</div>');
             }
         });
     }

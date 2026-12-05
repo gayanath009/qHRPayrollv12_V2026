@@ -27,6 +27,7 @@ using qHRM.Areas.Attendance.Models;
 using AspNetCore.Reporting;
 using static qHRM.Areas.Attendance.Data.AttnContext;
 using qHRM.Areas.Leave.Data;
+using qHRM.Areas.HRLetters.Services;
 using static qHRM.Areas.Payroll.Data.PayrollContext;
 using static qHRM.Areas.Employee.Data.EmployeeContext;
 using Syncfusion.EJ2.Linq;
@@ -57,6 +58,7 @@ namespace qHRM.Controllers
         private readonly LeaveWorkflowService _lvWfService;
         private readonly qHRMasterContext _hrmContext;
         private readonly AttendanceRegularizationService _regService;
+        private readonly IHRWorkflowService _hrLetterWfService;
 
 
         public HomeController(ILogger<HomeController> logger,
@@ -79,7 +81,8 @@ namespace qHRM.Controllers
                               LeaveBalanceService leaveBalanceService = null,
                               LeaveWorkflowService lvWfService = null,
                               qHRMasterContext hrmContext = null,
-                              AttendanceRegularizationService regService = null)
+                              AttendanceRegularizationService regService = null,
+                              IHRWorkflowService hrLetterWfService = null)
         {
             _logger = logger;
             _signInManager = signInManager;
@@ -102,6 +105,7 @@ namespace qHRM.Controllers
             _lvWfService = lvWfService;
             _hrmContext = hrmContext;
             _regService = regService;
+            _hrLetterWfService = hrLetterWfService;
 
         }
 
@@ -435,6 +439,19 @@ namespace qHRM.Controllers
                         ViewBag.PendingEncashmentCount = 0;
                     }
 
+                    // --- Pending HR Letter Approvals Count ---
+                    try
+                    {
+                        ViewBag.PendingHRLetterCount = (_hrLetterWfService != null && empSysId > 0)
+                            ? await _hrLetterWfService.GetPendingCountForApproverAsync(empSysId)
+                            : 0;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[DEBUG] LoadDashBoards: Error fetching pending HR letter count.");
+                        ViewBag.PendingHRLetterCount = 0;
+                    }
+
                     // --- Attendance Section: Cycle-Based Attendance with All Employees Filter (Item b) ---
                     try
                     {
@@ -633,6 +650,19 @@ namespace qHRM.Controllers
                     {
                         _logger.LogError(ex, "[DEBUG] LoadDashBoards: Error fetching pending leaves count in manager dashboard.");
                         ViewBag.PendingLeaveCount = 0;
+                    }
+
+                    // --- Pending HR Letter Approvals Count ---
+                    try
+                    {
+                        ViewBag.PendingHRLetterCount = (_hrLetterWfService != null && empSysId > 0)
+                            ? await _hrLetterWfService.GetPendingCountForApproverAsync(empSysId)
+                            : 0;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[DEBUG] LoadDashBoards: Error fetching pending HR letter count in manager dashboard.");
+                        ViewBag.PendingHRLetterCount = 0;
                     }
                 });
             }
@@ -845,6 +875,28 @@ namespace qHRM.Controllers
                     {
                         _logger.LogError(ex, "[DEBUG] LoadDashBoards: Error fetching pending leaves count for OS Admin.");
                         ViewBag.PendingLeaveCount = 0;
+                    }
+
+                    // --- Employees On Leave Today Count (Outsource Team Scope) ---
+                    try
+                    {
+                        var teamIds = GetScopedTeamEmpIds(empSysId, userGrpId);
+                        var today = DateTime.Today;
+                        ViewBag.OnLeaveTodayCount = (teamIds.Count > 0 && _hrmContext != null)
+                            ? _hrmContext.HrLvRegister
+                                .Where(l => l.EmpSysId.HasValue && teamIds.Contains(l.EmpSysId.Value)
+                                            && l.StDate.Date <= today && l.EndDate.Date >= today
+                                            && l.RecStat != 3 && l.RecStat != 0
+                                            && (l.RecStat == 2 || l.WfStat == "Approved" || l.WfStat == "FinalApproved" || l.WfStat == null))
+                                .Select(l => l.EmpSysId.Value)
+                                .Distinct()
+                                .Count()
+                            : 0;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[DEBUG] LoadDashBoards: Error fetching OnLeaveTodayCount for OS Admin.");
+                        ViewBag.OnLeaveTodayCount = 0;
                     }
 
                     // --- Attendance Section: Cycle Attendance for OS Admin ---
@@ -1328,6 +1380,282 @@ namespace qHRM.Controllers
             }
         }
         #endregion Notification
+
+        #region Dashboard Metric Detail Modals (On Leave Today, Remote/WFH Today, Turnover Last 3M)
+        private HashSet<int> GetScopedTeamEmpIds(int empSysId, int userGrpId)
+        {
+            // Admin / HR groups see all active employees; Managers / BU Heads see their hierarchy subordinates
+            bool isFullOrg = (userGrpId == 1 || userGrpId == 2 || userGrpId == 3 || userGrpId == 7 || userGrpId == 9);
+            if (isFullOrg)
+            {
+                return _hrmContext.HrEmpGenInfo
+                    .Where(e => e.CurrStat == 0 || e.CurrStat == 1)
+                    .Select(e => e.EmpSysId)
+                    .ToHashSet();
+            }
+
+            try
+            {
+                var subs = _empContext.GetHierarchySubordinates(empSysId, userGrpId);
+                var set = subs.Select(e => e.ESysId).ToHashSet();
+                if (empSysId > 0) set.Add(empSysId);
+                return set;
+            }
+            catch
+            {
+                return empSysId > 0 ? new HashSet<int> { empSysId } : new HashSet<int>();
+            }
+        }
+
+        [HttpGet]
+        public JsonResult GetOnLeaveTodayDetails(int days = 0)
+        {
+            try
+            {
+                int empSysId = HttpContext.Session.GetInt32("userEmpSysId") ?? 0;
+                int userGrpId = HttpContext.Session.GetInt32("userGrpId") ?? 0;
+                var teamIds = GetScopedTeamEmpIds(empSysId, userGrpId);
+                var today = DateTime.Today;
+
+                if (days < 0) days = 0;
+                if (days > 90) days = 90;
+
+                string filterLabel = days == 0
+                    ? $"On Leave Now ({today:dd MMM yyyy})"
+                    : $"Going on Leave — Next {days} Days ({today.AddDays(1):dd MMM yyyy} – {today.AddDays(days):dd MMM yyyy})";
+
+                if (teamIds.Count == 0 || _hrmContext == null)
+                    return Json(new { success = true, days, filterLabel, data = new List<object>() });
+
+                var baseQuery = _hrmContext.HrLvRegister
+                    .Where(l => l.EmpSysId.HasValue && teamIds.Contains(l.EmpSysId.Value)
+                                && l.RecStat != 3 && l.RecStat != 0
+                                && (l.RecStat == 2 || l.WfStat == "Approved" || l.WfStat == "FinalApproved" || l.WfStat == null));
+
+                var leaves = (days == 0
+                        ? baseQuery.Where(l => l.StDate.Date <= today && l.EndDate.Date >= today)
+                        : baseQuery.Where(l => l.StDate.Date >= today.AddDays(1) && l.StDate.Date <= today.AddDays(days)))
+                    .OrderBy(l => l.StDate)
+                    .ThenBy(l => l.EmpSysId)
+                    .ToList();
+
+                var empIds = leaves.Select(l => l.EmpSysId.Value).Distinct().ToList();
+                var emps = _hrmContext.HrEmpGenInfo
+                    .Where(e => empIds.Contains(e.EmpSysId))
+                    .ToDictionary(e => e.EmpSysId, e => e);
+
+                var jobs = _hrmContext.HrEmpJobAssign
+                    .Where(j => empIds.Contains(j.EmpSysId) && j.WkStat == 1)
+                    .GroupBy(j => j.EmpSysId)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.StDate).FirstOrDefault());
+
+                var deptIds = jobs.Values.Where(j => j != null && j.DeptId > 0).Select(j => j.DeptId).Distinct().ToList();
+                var depts = _hrmContext.OrgDepartment
+                    .Where(d => deptIds.Contains(d.DeptId))
+                    .ToDictionary(d => d.DeptId, d => d.NameEng);
+
+                var desigIds = jobs.Values.Where(j => j != null && j.DesigId > 0).Select(j => j.DesigId).Distinct().ToList();
+                var desigs = _hrmContext.OrgDesignation
+                    .Where(d => desigIds.Contains(d.DesigId))
+                    .ToDictionary(d => d.DesigId, d => d.NameEng);
+
+                var lvTypIds = leaves.Where(l => l.LvTypId.HasValue).Select(l => l.LvTypId.Value).Distinct().ToList();
+                var lvTypes = _hrmContext.HrLvType
+                    .Where(t => lvTypIds.Contains(t.LvTypId))
+                    .ToDictionary(t => t.LvTypId, t => t.NameEng);
+
+                var result = leaves.Select(l =>
+                {
+                    int eid = l.EmpSysId ?? 0;
+                    emps.TryGetValue(eid, out var emp);
+                    jobs.TryGetValue(eid, out var job);
+                    string dept = (job != null && depts.TryGetValue(job.DeptId, out var dn)) ? dn : "—";
+                    string desig = (job != null && desigs.TryGetValue(job.DesigId, out var dsn)) ? dsn : "—";
+                    string lvType = (l.LvTypId.HasValue && lvTypes.TryGetValue(l.LvTypId.Value, out var lt)) ? lt : "Leave";
+
+                    return new
+                    {
+                        empSysId = eid,
+                        empId = emp?.EmpId ?? eid.ToString(),
+                        fullName = emp != null ? $"{emp.FirstName} {emp.LastName}".Trim() : $"Emp #{eid}",
+                        department = dept,
+                        designation = desig,
+                        leaveType = lvType,
+                        startDate = l.StDate.ToString("dd-MMM-yyyy"),
+                        endDate = l.EndDate.ToString("dd-MMM-yyyy"),
+                        days = l.Days,
+                        status = string.IsNullOrWhiteSpace(l.WfStat) ? "Approved" : l.WfStat,
+                        seatingLocation = string.IsNullOrWhiteSpace(emp?.SeatingLocation) ? "—" : emp.SeatingLocation.Trim(),
+                        note = string.IsNullOrWhiteSpace(l.Note) ? "—" : l.Note
+                    };
+                }).ToList();
+
+                return Json(new { success = true, days, filterLabel, data = result });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public JsonResult GetRemoteWfhTodayDetails()
+        {
+            try
+            {
+                int empSysId = HttpContext.Session.GetInt32("userEmpSysId") ?? 0;
+                int userGrpId = HttpContext.Session.GetInt32("userGrpId") ?? 0;
+                var teamIds = GetScopedTeamEmpIds(empSysId, userGrpId);
+                var today = DateTime.Today;
+
+                if (teamIds.Count == 0 || _hrmContext == null)
+                    return Json(new { success = true, data = new List<object>() });
+
+                var records = _hrmContext.HrEmpAttendExp
+                    .Where(x => teamIds.Contains(x.EmpSysId)
+                                && x.StDate.Date <= today && x.EndDate.Date >= today
+                                && x.RecStat == 1
+                                && (x.WfStatus == "Approved" || x.WfStatus == null)
+                                && (
+                                    (x.ReasonCategory != null && (x.ReasonCategory.Contains("Home") || x.ReasonCategory.Contains("Remote") || x.ReasonCategory.Contains("WFH") || x.ReasonCategory.Contains("Visit") || x.ReasonCategory.Contains("Off-site")))
+                                    || (x.ReasonDescription != null && (x.ReasonDescription.Contains("Home") || x.ReasonDescription.Contains("Remote") || x.ReasonDescription.Contains("WFH") || x.ReasonDescription.Contains("Off-site")))
+                                    || (x.Note != null && (x.Note.Contains("Home") || x.Note.Contains("Remote") || x.Note.Contains("WFH") || x.Note.Contains("Off-site")))
+                                    || (x.ReasonCategory == null && x.ReqNo == null)
+                                ))
+                    .OrderBy(x => x.StDate)
+                    .ToList();
+
+                var empIds = records.Select(x => x.EmpSysId).Distinct().ToList();
+                var emps = _hrmContext.HrEmpGenInfo
+                    .Where(e => empIds.Contains(e.EmpSysId))
+                    .ToDictionary(e => e.EmpSysId, e => e);
+
+                var jobs = _hrmContext.HrEmpJobAssign
+                    .Where(j => empIds.Contains(j.EmpSysId) && j.WkStat == 1)
+                    .GroupBy(j => j.EmpSysId)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.StDate).FirstOrDefault());
+
+                var deptIds = jobs.Values.Where(j => j != null && j.DeptId > 0).Select(j => j.DeptId).Distinct().ToList();
+                var depts = _hrmContext.OrgDepartment
+                    .Where(d => deptIds.Contains(d.DeptId))
+                    .ToDictionary(d => d.DeptId, d => d.NameEng);
+
+                var result = records.Select(x =>
+                {
+                    emps.TryGetValue(x.EmpSysId, out var emp);
+                    jobs.TryGetValue(x.EmpSysId, out var job);
+                    string dept = (job != null && depts.TryGetValue(job.DeptId, out var dn)) ? dn : "—";
+                    string reason = !string.IsNullOrWhiteSpace(x.ReasonDescription)
+                        ? x.ReasonDescription
+                        : (!string.IsNullOrWhiteSpace(x.Note) ? x.Note : "—");
+
+                    return new
+                    {
+                        empSysId = x.EmpSysId,
+                        empId = emp?.EmpId ?? x.EmpSysId.ToString(),
+                        fullName = emp != null ? $"{emp.FirstName} {emp.LastName}".Trim() : $"Emp #{x.EmpSysId}",
+                        department = dept,
+                        category = string.IsNullOrWhiteSpace(x.ReasonCategory) ? "Remote / WFH" : x.ReasonCategory,
+                        startDate = x.StDate.ToString("dd-MMM-yyyy"),
+                        endDate = x.EndDate.ToString("dd-MMM-yyyy"),
+                        reason = reason,
+                        status = string.IsNullOrWhiteSpace(x.WfStatus) ? "Approved" : x.WfStatus
+                    };
+                }).ToList();
+
+                return Json(new { success = true, data = result });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public JsonResult GetTurnoverLast3MDetails()
+        {
+            try
+            {
+                int empSysId = HttpContext.Session.GetInt32("userEmpSysId") ?? 0;
+                int userGrpId = HttpContext.Session.GetInt32("userGrpId") ?? 0;
+                int userDptId = HttpContext.Session.GetInt32("userDptId") ?? 0;
+                var today = DateTime.Today;
+                var fromDate = today.AddDays(-90);
+
+                bool isFullOrg = (userGrpId == 1 || userGrpId == 2 || userGrpId == 3 || userGrpId == 7 || userGrpId == 9);
+                int effectiveDptId = 0;
+                if (!isFullOrg)
+                {
+                    effectiveDptId = userDptId;
+                    if (effectiveDptId == 0 && empSysId > 0 && _hrmContext != null)
+                    {
+                        var mngJob = _hrmContext.HrEmpJobAssign.FirstOrDefault(j => j.EmpSysId == empSysId && j.WkStat == 1);
+                        if (mngJob != null && mngJob.DeptId > 0)
+                            effectiveDptId = mngJob.DeptId;
+                    }
+                }
+
+                var raw = _hrmContext.HrEmpGenInfo
+                    .Join(_hrmContext.HrEmpJobAssign, emp => emp.EmpSysId, jb => jb.EmpSysId, (emp, jb) => new { emp, jb })
+                    .Where(x => ((x.emp.JoinedDate >= fromDate && x.emp.JoinedDate <= today)
+                                 || (x.emp.SrvEndDate >= fromDate && x.emp.SrvEndDate <= today))
+                                && x.jb.WkStat == 1
+                                && (isFullOrg || effectiveDptId == 0 || x.jb.DeptId == effectiveDptId))
+                    .ToList();
+
+                var deptIds = raw.Where(x => x.jb.DeptId > 0).Select(x => x.jb.DeptId).Distinct().ToList();
+                var depts = _hrmContext.OrgDepartment
+                    .Where(d => deptIds.Contains(d.DeptId))
+                    .ToDictionary(d => d.DeptId, d => d.NameEng);
+
+                var desigIds = raw.Where(x => x.jb.DesigId > 0).Select(x => x.jb.DesigId).Distinct().ToList();
+                var desigs = _hrmContext.OrgDesignation
+                    .Where(d => desigIds.Contains(d.DesigId))
+                    .ToDictionary(d => d.DesigId, d => d.NameEng);
+
+                var joined = raw
+                    .Where(x => x.emp.JoinedDate >= fromDate && x.emp.JoinedDate <= today)
+                    .OrderByDescending(x => x.emp.JoinedDate)
+                    .Select(x => new
+                    {
+                        empSysId = x.emp.EmpSysId,
+                        empId = x.emp.EmpId ?? x.emp.EmpSysId.ToString(),
+                        fullName = $"{x.emp.FirstName} {x.emp.LastName}".Trim(),
+                        department = depts.TryGetValue(x.jb.DeptId, out var dn) ? dn : "—",
+                        designation = desigs.TryGetValue(x.jb.DesigId, out var dsn) ? dsn : "—",
+                        date = x.emp.JoinedDate.ToString("dd-MMM-yyyy"),
+                        type = "Joined"
+                    }).ToList();
+
+                var left = raw
+                    .Where(x => x.emp.SrvEndDate.HasValue && x.emp.SrvEndDate.Value >= fromDate && x.emp.SrvEndDate.Value <= today)
+                    .OrderByDescending(x => x.emp.SrvEndDate)
+                    .Select(x => new
+                    {
+                        empSysId = x.emp.EmpSysId,
+                        empId = x.emp.EmpId ?? x.emp.EmpSysId.ToString(),
+                        fullName = $"{x.emp.FirstName} {x.emp.LastName}".Trim(),
+                        department = depts.TryGetValue(x.jb.DeptId, out var dn) ? dn : "—",
+                        designation = desigs.TryGetValue(x.jb.DesigId, out var dsn) ? dsn : "—",
+                        date = x.emp.SrvEndDate.Value.ToString("dd-MMM-yyyy"),
+                        type = "Left"
+                    }).ToList();
+
+                return Json(new
+                {
+                    success = true,
+                    fromDate = fromDate.ToString("dd-MMM-yyyy"),
+                    toDate = today.ToString("dd-MMM-yyyy"),
+                    joined,
+                    left
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+        #endregion Dashboard Metric Detail Modals
 
 
         public IActionResult Privacy()

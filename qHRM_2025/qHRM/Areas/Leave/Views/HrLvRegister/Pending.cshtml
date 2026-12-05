@@ -151,6 +151,9 @@
                 </div>
             </div>
             <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                <a href="/Home/Index" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 600;">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Dashboard
+                </a>
                 <button class="btn org-btn-create" id="btnRefresh" onclick="loadPendingApprovals();">
                     <i class="fas fa-sync-alt mr-1"></i> Refresh List
                 </button>
@@ -613,6 +616,8 @@
                 days: (rawItem.days !== undefined && rawItem.days !== null) ? rawItem.days : (rawItem.Days !== undefined ? rawItem.Days : 1),
                 reason: rawItem.reason || rawItem.Reason || "—",
                 seatingLocation: rawItem.seatingLocation || rawItem.SeatingLocation || "—",
+                previousApproverName: rawItem.previousApproverName || rawItem.PreviousApproverName || "",
+                previousApproverComment: rawItem.previousApproverComment || rawItem.PreviousApproverComment || "",
                 hasAttachment: !!(rawItem.hasAttachment || rawItem.HasAttachment),
                 attachmentUrl: rawItem.attachmentUrl || rawItem.AttachmentUrl || "",
                 attachmentFileName: rawItem.attachmentFileName || rawItem.AttachmentFileName || "",
@@ -669,9 +674,17 @@
                                     <span class="text-muted"><i class="far fa-comment-alt mr-1"></i> Reason:</span>
                                     <span class="font-weight-500 text-dark text-right" style="max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.reason}">${item.reason}</span>
                                 </div>
-                                <div class="d-flex justify-content-between ${item.hasAttachment ? 'mb-1' : ''}">
+                                <div class="d-flex justify-content-between mb-1">
                                     <span class="text-muted"><i class="fas fa-map-marker-alt mr-1"></i> Seating Location:</span>
                                     <span class="font-weight-500 text-dark text-right" style="max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.seatingLocation}">${item.seatingLocation}</span>
+                                </div>
+                                <div class="d-flex justify-content-between ${item.hasAttachment ? 'mb-1' : ''}">
+                                    <span class="text-muted"><i class="fas fa-user-check mr-1"></i> Prev. Approver:</span>
+                                    <span class="font-weight-500 text-dark text-right" style="max-width: 65%; word-break: break-word;">
+                                        ${item.previousApproverName
+                                            ? `<strong>${item.previousApproverName}</strong>${item.previousApproverComment ? `: <span class="text-muted font-italic">&ldquo;${item.previousApproverComment}&rdquo;</span>` : ' <span class="text-muted">(No comment)</span>'}`
+                                            : '—'}
+                                    </span>
                                 </div>
                                 ${item.hasAttachment ? `
                                 <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e2e8f0 !important;">

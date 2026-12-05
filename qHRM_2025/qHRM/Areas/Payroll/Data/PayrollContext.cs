@@ -464,29 +464,58 @@ namespace qHRM.Areas.Payroll.Data
         {
             try
             {
-                var x = _hrmContext.HrPrAdHocTrns
-                                    .Join(_hrmContext.HrPrAdHocTrnType, typ => typ.TrnTypId, trn => trn.TrnTypId, (trn, typ) => new { trn, typ })
-                                    .Join(_hrmContext.HrEmpGenInfo, p => p.trn.EmpSysId, emp => emp.EmpSysId, (p, emp) => new { p, emp })
-                                    .Where(z => z.p.typ.EntId == entId && (recStat == -1 || z.p.trn.RecStat == recStat))
-                                    .Select(x => new HrPrAdHocTrnView
-                                    {
-                                        TrnId = x.p.trn.TrnId,
-                                        TrnTypId = x.p.trn.TrnTypId,
-                                        TrnTyp = x.p.typ.TrnType,
-                                        TrnTypDesc = x.p.typ.TrnType + " - " + x.p.typ.TrnTypTxt,
-                                        EmpSysId = x.p.trn.EmpSysId,
-                                        EmpDesc = x.emp.FullName,
-                                        TrnDate = x.p.trn.TrnDate,
-                                        Ref = x.p.trn.Ref,
-                                        TrnAmt = x.p.trn.TrnAmt,
-                                        EftMonth = x.p.trn.EftYear.ToString() + " - " + new DateTime(2000, x.p.trn.EftMonth, 1).ToString("MMMM", CultureInfo.InvariantCulture),
-                                        EftYear = x.p.trn.EftYear,
-                                        EftMn = x.p.trn.EftMonth,
-                                        RecStat = x.p.trn.RecStat,
-                                        RecStatTxt = x.p.trn.ex_RecStatTxt,
-                                        AutoGen = x.p.typ.AutoGen
-                                    }).OrderByDescending(o => o.TrnDate);
-                return x;
+                var rows = _hrmContext.HrPrAdHocTrns
+                    .Join(_hrmContext.HrPrAdHocTrnType, trn => trn.TrnTypId, typ => typ.TrnTypId, (trn, typ) => new { trn, typ })
+                    .Join(_hrmContext.HrEmpGenInfo, p => p.trn.EmpSysId, emp => emp.EmpSysId, (p, emp) => new { p, emp })
+                    .Where(z => z.p.typ.EntId == entId && (recStat == -1 || z.p.trn.RecStat == recStat))
+                    .Select(z => new
+                    {
+                        z.p.trn.TrnId,
+                        z.p.trn.TrnTypId,
+                        TrnType = z.p.typ.TrnType ?? "",
+                        TrnTypTxt = z.p.typ.TrnTypTxt ?? "",
+                        z.p.trn.EmpSysId,
+                        FirstName = z.emp.FirstName ?? "",
+                        MdlName = z.emp.MdlName ?? "",
+                        LastName = z.emp.LastName ?? "",
+                        z.p.trn.TrnDate,
+                        Ref = z.p.trn.Ref ?? "",
+                        z.p.trn.TrnAmt,
+                        z.p.trn.EftYear,
+                        z.p.trn.EftMonth,
+                        z.p.trn.RecStat,
+                        z.p.typ.AutoGen
+                    })
+                    .OrderByDescending(o => o.TrnDate)
+                    .ThenByDescending(o => o.TrnId)
+                    .ToList();
+
+                return rows.Select(r =>
+                {
+                    int safeMonth = (r.EftMonth >= 1 && r.EftMonth <= 12) ? r.EftMonth : 1;
+                    string fullName = string.Join(" ", new[] { r.FirstName, r.MdlName, r.LastName }
+                        .Where(s => !string.IsNullOrWhiteSpace(s))
+                        .Select(s => s.Trim()));
+
+                    return new HrPrAdHocTrnView
+                    {
+                        TrnId = r.TrnId,
+                        TrnTypId = r.TrnTypId,
+                        TrnTyp = r.TrnType,
+                        TrnTypDesc = r.TrnType + " - " + r.TrnTypTxt,
+                        EmpSysId = r.EmpSysId,
+                        EmpDesc = fullName,
+                        TrnDate = r.TrnDate,
+                        Ref = r.Ref,
+                        TrnAmt = r.TrnAmt,
+                        EftMonth = r.EftYear.ToString() + " - " + new DateTime(2000, safeMonth, 1).ToString("MMMM", CultureInfo.InvariantCulture),
+                        EftYear = r.EftYear,
+                        EftMn = r.EftMonth,
+                        RecStat = r.RecStat,
+                        RecStatTxt = r.RecStat == 1 ? "Active" : "Cancel",
+                        AutoGen = r.AutoGen
+                    };
+                }).ToList();
             }
             catch { throw; }
         }

@@ -66,8 +66,9 @@ namespace qHRM.Areas.Identity.Pages.Account
                 return Page();
             }
 
+            bool allowQcsReset = _emailSender.GetAllowQcsEmailPasswordReset();
             var inputRaw = Input.Email?.Trim();
-            if (!string.IsNullOrWhiteSpace(inputRaw) && inputRaw.EndsWith("@qcs-qatar.com", StringComparison.OrdinalIgnoreCase))
+            if (!allowQcsReset && !string.IsNullOrWhiteSpace(inputRaw) && inputRaw.EndsWith("@qcs-qatar.com", StringComparison.OrdinalIgnoreCase))
             {
                 ModelState.AddModelError(string.Empty, "Password reset is not allowed for @qcs-qatar.com email accounts.");
                 return Page();
@@ -173,7 +174,7 @@ namespace qHRM.Areas.Identity.Pages.Account
                     var encodedCode = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
 
                     var targetEmail = !string.IsNullOrWhiteSpace(user.Email) ? user.Email : inputRaw;
-                    if (targetEmail.Trim().EndsWith("@qcs-qatar.com", StringComparison.OrdinalIgnoreCase))
+                    if (!allowQcsReset && targetEmail.Trim().EndsWith("@qcs-qatar.com", StringComparison.OrdinalIgnoreCase))
                     {
                         ModelState.AddModelError(string.Empty, "Password reset is not allowed for @qcs-qatar.com email accounts.");
                         return Page();

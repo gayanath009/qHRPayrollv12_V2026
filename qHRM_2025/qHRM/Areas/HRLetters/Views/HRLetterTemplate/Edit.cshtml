@@ -1,0 +1,151 @@
+@model qHRM.Areas.HRLetters.Data.HRLetterTemplate
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = Model.TemplateId == 0 ? "Create HR Letter Template" : $"Edit Template - {Model.TemplateCode}";
+}
+
+<style>
+    .org-hero-card {
+        background: #ffffff; border-radius: 12px; border: 1px solid rgba(2,6,23,0.06);
+        padding: 0.75rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 6px rgba(2,6,23,0.04);
+        position: relative; overflow: hidden;
+    }
+    .org-hero-card::before {
+        content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+        background: linear-gradient(180deg, #540033 0%, #830050 100%);
+    }
+    .org-icon-badge {
+        width: 38px; height: 38px; border-radius: 8px;
+        background: linear-gradient(135deg, #540033 0%, #750047 100%);
+        color: #ffffff; display: flex; align-items: center; justify-content: center;
+        font-size: 1.05rem; box-shadow: 0 2px 8px rgba(84, 0, 51, 0.2); flex-shrink: 0;
+    }
+    .org-title { font-size: 1.2rem !important; font-weight: 700 !important; color: #0f172a !important; line-height: 1.2; margin: 0; }
+    .org-category-pill { background-color: #fdf2f8; color: #540033; font-weight: 700; font-size: 0.65rem; letter-spacing: 0.05em; padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid #fbcfe8; }
+    .org-breadcrumb { font-size: 0.75rem; color: #475569; margin-top: 0.15rem; line-height: 1.2; }
+    .org-breadcrumb a { color: #475569; text-decoration: none; }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="org-hero-card">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center" style="gap: 0.75rem;">
+            <div class="d-flex align-items-center">
+                <div class="org-icon-badge mr-3">
+                    <i class="fas fa-edit"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                        <h1 class="org-title">@ViewData["Title"]</h1>
+                        <span class="badge org-category-pill">HR LETTERS</span>
+                    </div>
+                    <div class="org-breadcrumb">
+                        <a href="/HRLetters/HRLetterTemplate/Index">HR Letter Templates</a> / <span class="text-dark font-weight-medium">Edit Template</span>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <a asp-area="HRLetters" asp-controller="HRLetterTemplate" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i>Back to Templates
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <form asp-area="HRLetters" asp-controller="HRLetterTemplate" asp-action="Save" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="TemplateId" />
+
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Template Code</label>
+                                <input asp-for="TemplateCode" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Category</label>
+                                <select asp-for="Category" class="form-control form-control-sm">
+                                    <option>Salary Certificate</option>
+                                    <option>Employment Certificate</option>
+                                    <option>No Objection Certificate</option>
+                                    <option>Experience Letter</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Default Workflow Code</label>
+                                <select asp-for="DefaultWfCode" class="form-control form-control-sm">
+                                    <option value="HRL_SAL_LOAN">HRL_SAL_LOAN (Bank Loan 5-Step)</option>
+                                    <option value="HRL_STANDARD">HRL_STANDARD (Standard 3-Step)</option>
+                                    <option value="HRL_VISA_AUTH">HRL_VISA_AUTH (Visa CEO 4-Step)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Template Name</label>
+                                <input asp-for="TemplateName" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Signatory Title</label>
+                                <input asp-for="SignatoryTitle" class="form-control form-control-sm" required />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">Subject Line</label>
+                            <input asp-for="SubjectLine" class="form-control form-control-sm" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">Letter Body Content (with <code>{{Placeholders}}</code>)</label>
+                            <textarea asp-for="BodyContent" rows="16" class="form-control" style="font-family:Consolas,monospace;font-size:0.86rem;" required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">Optional Custom DOCX Override (.docx)</label>
+                            <input type="file" name="docxFile" accept=".docx" class="form-control-file" />
+                            <small class="text-muted">Leave empty to auto-generate a formatted Word document from the Body Content above.</small>
+                        </div>
+
+                        <div class="form-group form-check">
+                            <input asp-for="IsActive" class="form-check-input" id="chkActive" />
+                            <label class="form-check-label font-weight-bold" for="chkActive">Active</label>
+                        </div>
+
+                        <button type="submit" class="btn text-white font-weight-bold px-4" style="background:#540033;">
+                            <i class="fas fa-save mr-1"></i>Save Template
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white font-weight-bold" style="background:#540033;">
+                    <i class="fas fa-code mr-1"></i>Available Placeholders
+                </div>
+                <div class="card-body small">
+                    <p class="text-muted">Use any of these tokens inside the template body; they are automatically populated from qHRM:</p>
+                    <ul class="list-unstyled mb-0" style="line-height:1.9;">
+                        <li><code>{{ReferenceNumber}}</code> &mdash; Auto Ref No</li>
+                        <li><code>{{Date}}</code>, <code>{{Day}}</code>, <code>{{Month}}</code>, <code>{{Year}}</code></li>
+                        <li><code>{{CourtesyTitle}}</code>, <code>{{FullName}}</code>, <code>{{EmpId}}</code></li>
+                        <li><code>{{QIDNumber}}</code>, <code>{{PassportNumber}}</code>, <code>{{Nationality}}</code></li>
+                        <li><code>{{Department}}</code>, <code>{{Designation}}</code>, <code>{{DateOfJoining}}</code></li>
+                        <li><code>{{BankName}}</code>, <code>{{BankAddress}}</code>, <code>{{BankAccountNumber}}</code></li>
+                        <li><code>{{SalaryAmount}}</code>, <code>{{SalaryInWords}}</code></li>
+                        <li><code>{{FacilityName}}</code>, <code>{{Addressee}}</code>, <code>{{PurposeDetail}}</code></li>
+                        <li><code>{{VisaCountry}}</code>, <code>{{VisaType}}</code>, <code>{{NocType}}</code></li>
+                        <li><code>{{TravelPeriodText}}</code>, <code>{{LastWorkingDay}}</code></li>
+                        <li><code>{{SignatoryName}}</code>, <code>{{SignatoryTitle}}</code></li>
+                        <li><code>{{PronounSubject}}</code>, <code>{{PronounPossessive}}</code>, <code>{{PronounObject}}</code></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

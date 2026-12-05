@@ -236,7 +236,10 @@
                             </div>
                         </div>
                     </div>
-                    <div class="d-flex align-items-center">
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                        <a href="/Home/Index" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 600;">
+                            <i class="fas fa-arrow-left mr-1"></i> Back to Dashboard
+                        </a>
                      @if (ViewBag.RecAdd == true)
                      {
                         <a href="/Employee/HrEmpGenInfo/HrEmpGenInfo_CreateNew" class="btn org-btn-create" id="btnCreate">
@@ -272,12 +275,16 @@
                                 <e-grid-column field="NltyName" headerText="Nationality" width="120"></e-grid-column>                                
                                 <e-grid-column field="PmtTyp" headerText="Permit Type" width="120"></e-grid-column>
                                 <e-grid-column field="PmtId" headerText="QID/Visa" width="120"></e-grid-column>
-                                <e-grid-column field="PmtExpDate" headerText="QID Exp Date" width="125"></e-grid-column>
+                                <e-grid-column field="PmtExpDate" headerText="QID Exp Date" type="date" format="dd/MM/yyyy" width="125"></e-grid-column>
                                 <e-grid-column field="PstNo" headerText="Passport" width="130"></e-grid-column>
-                                <e-grid-column field="PstExpDate" headerText="PP Exp Date" width="125"></e-grid-column>
+                                <e-grid-column field="PstExpDate" headerText="PP Exp Date" type="date" format="dd/MM/yyyy" width="125"></e-grid-column>
                                 <e-grid-column field="CurStatTxt" headerText="Status" width="110"></e-grid-column>
-                                <e-grid-column field="WrkTypName" headerText="Work Type" width="120"></e-grid-column>                                
-                                <e-grid-column field="" headerText="Actions" template="#_actions" width="110" textAlign="Center"></e-grid-column>
+                                <e-grid-column field="WrkTypName" headerText="Work Type" width="120"></e-grid-column>
+                                <e-grid-column field="SeatingLocation" headerText="Seating Location" width="150"></e-grid-column>
+                                @if (ViewBag.RecEdit == true || ViewBag.RecDelete == true)
+                                {
+                                    <e-grid-column field="" headerText="Actions" template="#_actions" width="110" textAlign="Center"></e-grid-column>
+                                }
                             </e-grid-columns>
                         </ejs-grid>
                     </div>
@@ -328,12 +335,20 @@
 
 <script type="text/x-jsrender" id="_actions">
     <div class="org-actions-wrapper">
-        <a href="/Employee/HrEmpGenInfo/HrEmpGenInfo_EditGet?id=${EmpSysId}" class="org-action-btn org-action-edit" title="Edit Employee">
-            <i class="fas fa-pen"></i>
-        </a>
-        <button type="button" class="org-action-btn org-action-delete" onclick="deleteFunc(${EmpSysId})" title="Deactivate Employee">
-            <i class="fas fa-trash-alt"></i>
-        </button>
+        @if (ViewBag.RecEdit == true)
+        {
+            <a href="/Employee/HrEmpGenInfo/HrEmpGenInfo_EditGet?id=${EmpSysId}" class="org-action-btn org-action-edit" title="Edit Employee">
+                <i class="fas fa-pen"></i>
+            </a>
+        }
+        @if (ViewBag.RecDelete == true)
+        {
+            @Html.Raw("${if(CurStatTxt === 'Working')}")
+            <button type="button" class="org-action-btn org-action-delete" onclick="deleteFunc(${EmpSysId})" title="Deactivate Employee">
+                <i class="fas fa-user-slash"></i>
+            </button>
+            @Html.Raw("${/if}")
+        }
     </div>
 </script>
 
@@ -344,8 +359,8 @@
     </a>
 </script>
 <script type="text/x-jsrender" id="_delete">
-    <button type="button" class="org-action-btn org-action-delete" onclick="deleteFunc(${EmpSysId})" title="Delete">
-        <i class="fas fa-trash-alt"></i>
+    <button type="button" class="org-action-btn org-action-delete" onclick="deleteFunc(${EmpSysId})" title="Deactivate Employee">
+        <i class="fas fa-user-slash"></i>
     </button>
 </script>
 
@@ -435,10 +450,11 @@
 
     function loadFormattings() {
         var grid = document.getElementsByClassName('e-grid')[0] ? document.getElementsByClassName('e-grid')[0].ej2_instances[0] : this;
-        if (this.columns && this.columns.length > 13) {
-            this.columns[13].format = { type: 'date', format: 'dd/MM/yyyy' };
-
-            this.columns[13].filter = {
+        var attachDateColumnFormat = function (col, fieldName) {
+            if (!col) return;
+            col.type = 'date';
+            col.format = { type: 'date', format: 'dd/MM/yyyy' };
+            col.filter = {
                 type: "Menu",
                 ui: {
                     create: (args) => {
@@ -448,18 +464,17 @@
                     write: (args) => {
                         daterangepicker = new ej.calendars.DateRangePicker({
                             change: function (e) {
-                                var target = e.element;
-
                                 if (e.value) {
                                     startDate = e.value[0];
                                     endDate = e.value[1];
-                                    (startDate.toDateString() === endDate.toDateString()) ? customFilter = false : customFilter = true;
-                                    (startDate.toDateString() === endDate.toDateString()) ? grid.filterByColumn('PmtExpDate', 'equal', startDate) : grid.filterByColumn('PmtExpDate', 'greaterthan', startDate);
-
-                                }
-                                else {
-                                    grid.filterSettings.columns = [];
-                                    grid.removeFilteredColsByField(target.id);
+                                    customFilter = (startDate.toDateString() !== endDate.toDateString());
+                                    if (!customFilter) {
+                                        grid.filterByColumn(fieldName, 'equal', startDate);
+                                    } else {
+                                        grid.filterByColumn(fieldName, 'greaterthan', startDate);
+                                    }
+                                } else {
+                                    grid.removeFilteredColsByField(fieldName);
                                 }
                             },
                         });
@@ -467,7 +482,12 @@
                     }
                 },
             };
-        }
+        };
+
+        var pmtCol = this.columns ? this.columns.find(function (c) { return c.field === 'PmtExpDate'; }) : null;
+        var pstCol = this.columns ? this.columns.find(function (c) { return c.field === 'PstExpDate'; }) : null;
+        attachDateColumnFormat(pmtCol, 'PmtExpDate');
+        attachDateColumnFormat(pstCol, 'PstExpDate');
     }
 
     var pageRestored = false;

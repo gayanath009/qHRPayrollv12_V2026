@@ -1,12 +1,13 @@
 @model qHRM.Areas.Employee.Models.EmpSrtOrdVw
 
-@using (Html.BeginForm("Update", "EmpSrtOrdVw", FormMethod.Post))
+@using (Html.BeginForm("Update", "EmpSrtOrdVw", new { area = "Employee" }, FormMethod.Post))
 {
     <div>
         @Html.AntiForgeryToken()
         @Html.HiddenFor(model => model.EmpSysId)
         @Html.HiddenFor(model => model.DeptId)
         @Html.HiddenFor(model => model.DeptSrtOrd)
+        @Html.HiddenFor(model => model.EmpSrtOrd)
         <div class="form-group row mb-2">
             <label class="col-sm-5 font-weight-bold">Department:</label>
             <div class="col-sm-7">@Html.DisplayFor(model => model.DeptName)</div>
@@ -29,11 +30,11 @@
         </div>
         <div class="form-group row mb-2">
             <label class="col-sm-5 font-weight-bold">Dept Sort Prefix:</label>
-            <div class="col-sm-7 text-muted">@Html.DisplayFor(model => model.DeptSrtOrd)</div>
+            <div class="col-sm-7 text-muted">@(Model.DeptSrtOrd * 100000) (@Model.DeptSrtOrd)</div>
         </div>
         <div class="form-group">
-            <label asp-for="ex_EmpSrtOrd" class="control-label font-weight-bold">New Order within Department (e.g. 1, 2, 6...):</label>
-            <input asp-for="ex_EmpSrtOrd" class="form-control form-control-sm font-weight-bold" type="number" min="1" max="9999999" />
+            <label asp-for="ex_EmpSrtOrd" class="control-label font-weight-bold">New Emp Sort Order (full value e.g. @(Model.DeptSrtOrd * 100000 + 1), or order within dept e.g. 1, 2, 3...):</label>
+            <input asp-for="ex_EmpSrtOrd" class="form-control form-control-sm font-weight-bold" type="number" min="1" max="99999999" />
             <span asp-validation-for="ex_EmpSrtOrd" class="text-danger"></span>
         </div>
 

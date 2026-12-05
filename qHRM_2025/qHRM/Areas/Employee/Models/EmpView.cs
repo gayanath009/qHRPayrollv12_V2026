@@ -64,6 +64,8 @@ namespace qHRM.Areas.Employee.Models
         public int WrktypId { get; set; }
         public string WrkTypName { get; set; }
         [NotMapped]
+        public string SeatingLocation { get; set; }
+        [NotMapped]
         public string Ex_PstExpDateTxt { get { return PstExpDate.ToString("yyyy-MM-dd"); } }
         private string _photoName;
         public string PhotoName 

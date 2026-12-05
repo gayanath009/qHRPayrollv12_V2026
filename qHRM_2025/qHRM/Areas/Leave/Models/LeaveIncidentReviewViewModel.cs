@@ -29,6 +29,8 @@ namespace qHRM.Areas.Leave.Models
         public decimal Days { get; set; }
         public string Reason { get; set; } = string.Empty;
         public string SeatingLocation { get; set; } = string.Empty;
+        public string PreviousApproverName { get; set; } = string.Empty;
+        public string PreviousApproverComment { get; set; } = string.Empty;
         public DateTime? SubmittedOn { get; set; }
         public string SubmittedBy { get; set; } = string.Empty;
 

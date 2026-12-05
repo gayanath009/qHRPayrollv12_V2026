@@ -878,7 +878,7 @@ namespace qHRM.Areas.Payroll.Controllers
                                 ?? _configuration.GetConnectionString("qHRconString");
                 if (string.IsNullOrEmpty(conStr))
                 {
-                    conStr = "server=SOFT-NB-095;database=qHRMasterV27;uid=sa;password=sa#12345678;trustservercertificate=true;";
+                    conStr = "server=SOFT-NB-095;database=qHRMasterV28;uid=sa;password=sa#12345678;trustservercertificate=true;";
                 }
 
                 using var conn = new SqlConnection(conStr);

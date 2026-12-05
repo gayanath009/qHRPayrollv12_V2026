@@ -931,7 +931,10 @@
             </div>
 
             <!-- Employee Selector for Admin & BU Heads (Searchable Dropdown) -->
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                <a href="/Home/Index" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 600; white-space: nowrap;">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Dashboard
+                </a>
                 @if (canViewAll || canViewSubordinates)
                 {
                     <div class="d-flex align-items-center mr-2">

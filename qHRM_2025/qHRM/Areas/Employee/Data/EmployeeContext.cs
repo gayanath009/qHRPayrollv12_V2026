@@ -218,6 +218,19 @@ namespace qHRM.Areas.Employee.Data
                 string sp = "[HR_EmpGenInfo_Select2] {0},{1},{2}";
                 object[] param = { key, value, usrId };
                 var x = _hrmContext.EmpView.FromSqlRaw(sp, param).ToList();
+                if (x.Count > 0)
+                {
+                    var empIds = x.Select(e => e.EmpSysId).Distinct().ToList();
+                    var seatingMap = _hrmContext.HrEmpGenInfo.AsNoTracking()
+                        .Where(e => empIds.Contains(e.EmpSysId))
+                        .Select(e => new { e.EmpSysId, e.SeatingLocation })
+                        .ToDictionary(e => e.EmpSysId, e => e.SeatingLocation ?? string.Empty);
+
+                    foreach (var item in x)
+                    {
+                        item.SeatingLocation = seatingMap.TryGetValue(item.EmpSysId, out var loc) ? loc : string.Empty;
+                    }
+                }
                 return x; //.Where(x => GetEmpSbrdnts(usrId).Contains(x.EmpSysId));
             }
             catch (Exception ex) { throw ex; }
@@ -374,17 +387,26 @@ namespace qHRM.Areas.Employee.Data
 
         public IEnumerable<HrEmpGen> GetActvEmpNameLst(int entId)
         {
-            try { 
-                var x =  _hrmContext.HrEmpGenInfo
-                                .Join(_hrmContext.HrEmpJobAssign, jb => jb.EmpSysId, emp => emp.EmpSysId, (emp, jb) => new { emp, jb })
-                                .Join(_hrmContext.OrgDepartment, p => p.jb.DeptId, dp => dp.DeptId, (p, dp) => new { p, dp })
-                                .Where(z => z.p.emp.CurrStat == 0 && z.p.jb.WkStat == 1 && z.dp.EntId == entId)
-                                .Select(z => new HrEmpGen
-                                {
-                                    ESysId = z.p.emp.EmpSysId,
-                                    FulNme = z.p.emp.FirstName + "" + (z.p.emp.MdlName == null ? "" : " " + z.p.emp.MdlName) + " " + z.p.emp.LastName,
-                                    EmpId = z.p.emp.EmpId,
-                                }).ToList().OrderBy(o => o.FulNme);
+            try
+            {
+                var x = (from emp in _hrmContext.HrEmpGenInfo
+                         join jb in _hrmContext.HrEmpJobAssign.Where(j => j.WkStat == 1)
+                             on emp.EmpSysId equals jb.EmpSysId into jbGrp
+                         from jb in jbGrp.DefaultIfEmpty()
+                         join dp in _hrmContext.OrgDepartment
+                             on (jb != null ? jb.DeptId : 0) equals dp.DeptId into dpGrp
+                         from dp in dpGrp.DefaultIfEmpty()
+                         where emp.CurrStat == 0 && (dp == null || dp.EntId == entId)
+                         select new HrEmpGen
+                         {
+                             ESysId = emp.EmpSysId,
+                             FulNme = emp.FirstName + "" + (emp.MdlName == null ? "" : " " + emp.MdlName) + " " + emp.LastName,
+                             EmpId = emp.EmpId,
+                         })
+                        .ToList()
+                        .GroupBy(e => e.ESysId)
+                        .Select(g => g.First())
+                        .OrderBy(o => o.FulNme);
                 return x;
             }
             catch (Exception ex) { throw ex; }
@@ -925,14 +947,20 @@ namespace qHRM.Areas.Employee.Data
                 var empGenInfos = _hrmContext.HrEmpGenInfo
                                   .Join(_hrmContext.HrEmpJobAssign, e => e.EmpSysId, j => j.EmpSysId, (e, j) => new { e, j })
                                   .Where(z => z.e.CurrStat == 0 && z.j.WkStat == 1 && z.j.DeptId == deptId && z.e.EmpSysId != empSysId && z.e.SrtOrd >= srtOrd)
-                                  .Select(x => x.e).OrderBy(o => o.SrtOrd);
-                var nwSrtOrd = srtOrd + 1;
-                foreach(var empGenInfo in empGenInfos)
+                                  .Select(x => x.e)
+                                  .OrderBy(o => o.SrtOrd)
+                                  .ToList();
+                var nextMin = srtOrd + 1;
+                foreach (var empGenInfo in empGenInfos)
                 {
-                    if (empGenInfo.SrtOrd != nwSrtOrd)
+                    if ((empGenInfo.SrtOrd ?? 0) < nextMin)
                     {
-                        empGenInfo.SrtOrd = nwSrtOrd;
-                        nwSrtOrd += 1;
+                        empGenInfo.SrtOrd = nextMin;
+                        nextMin += 1;
+                    }
+                    else
+                    {
+                        nextMin = (empGenInfo.SrtOrd ?? 0) + 1;
                     }
                 }
                 _hrmContext.SaveChanges();

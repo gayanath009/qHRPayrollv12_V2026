@@ -309,10 +309,10 @@
                         <e-toast-position X="Center"></e-toast-position>
                     </ejs-toast>
 
-                    <!-- Row 1: Approvals Dashboard Cards (4 Cards) -->
-                    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 mb-4">
+                    <!-- Row 1: Approvals Dashboard Cards (5 Cards in 1 Row) -->
+                    <div class="row mb-4">
                         <!-- Card 1: Regularization Pending Approvals -->
-                        <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <div class="col-12 col-sm-6 col-md-4 col-lg mb-3">
                             <div class="hr-compact-card hr-card-accent-purple" style="cursor: pointer;" onclick="window.location.href='/Attendance/HrEmpAttendExp?tab=approvals'">
                                 <div class="hr-card-header" title="Pending Regularization Approvals">
                                     <i class="fas fa-business-time mr-1" style="color: #7c3aed;"></i> Regularization Approvals
@@ -343,7 +343,7 @@
                         </div>
 
                         <!-- Card 2: Pending Leave Approvals -->
-                        <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <div class="col-12 col-sm-6 col-md-4 col-lg mb-3">
                             <div class="hr-compact-card hr-card-accent-amber" style="cursor: pointer;" onclick="window.location.href='/Leave/HrLvRegister/Pending'">
                                 <div class="hr-card-header" title="Pending Leave Approvals">
                                     <i class="fas fa-clock mr-1" style="color: #d97706;"></i> Leave Approvals
@@ -373,8 +373,39 @@
                             </div>
                         </div>
 
-                        <!-- Card 3: Salary Process Approval -->
-                        <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <!-- Card 3: HR Letter Pending Approvals -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg mb-3">
+                            <div class="hr-compact-card hr-card-accent-maroon" style="cursor: pointer;" onclick="window.location.href='/HRLetters/HRLetter/Pending'">
+                                <div class="hr-card-header" title="Pending HR Letter Approvals">
+                                    <i class="fas fa-file-signature mr-1" style="color: #540033;"></i> HR Letter Approvals
+                                </div>
+                                <div class="hr-card-body">
+                                    <div class="hr-icon-badge" style="background: #fdf2f8; color: #540033;">
+                                        <i class="fas fa-file-signature"></i>
+                                    </div>
+                                    @if ((ViewBag.PendingHRLetterCount ?? 0) > 0)
+                                    {
+                                        <span class="badge text-white font-weight-bold px-2 py-1 badge-pulse" style="font-size: 0.78rem; background-color: #540033;">
+                                            <i class="fas fa-exclamation-circle mr-1"></i>@ViewBag.PendingHRLetterCount Pending
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.78rem;">
+                                            0 Pending
+                                        </span>
+                                    }
+                                </div>
+                                <div class="hr-card-footer d-flex justify-content-center">
+                                    <a href="/HRLetters/HRLetter/Pending" class="btn-brand-maroon-sm px-3 py-1" style="font-size: 0.76rem;" onclick="event.stopPropagation();">
+                                        <i class="fas fa-check-circle mr-1"></i>Review
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4: Salary Process Approval -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg mb-3">
                             <div class="hr-compact-card hr-card-accent-red" style="cursor: pointer;" onclick="window.location.href='/Payroll/HrPrSlryPrcApproval'">
                                 <div class="hr-card-header" title="Salary Process Approval">
                                     <i class="fas fa-file-invoice-dollar mr-1" style="color: #dc2626;"></i> Salary Process Approval
@@ -404,8 +435,8 @@
                             </div>
                         </div>
 
-                        <!-- Card 4: Leave Salary & Air Ticket Encashment Approval -->
-                        <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <!-- Card 5: Leave Salary & Air Ticket Encashment Approval -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg mb-3">
                             <div class="hr-compact-card hr-card-accent-teal" style="cursor: pointer;" onclick="window.location.href='/Payroll/HrPrStaffLvTktEncashApproval'">
                                 <div class="hr-card-header" title="Leave Salary & Air Ticket Encashment Approval">
                                     <i class="fas fa-plane-departure mr-1" style="color: #0d9488;"></i> Leave Salary & Ticket Encashment
@@ -776,10 +807,10 @@
                                 </div>
 
                                 <!-- Right: Employee Filter, Cycle Navigation, Date Range, & Regularization Hub -->
-                                <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                                <div class="d-flex align-items-center flex-wrap attn-toolbar" style="gap: 8px;">
                                     <!-- Employee Selector (All Employees) -->
-                                    <div class="d-inline-flex align-items-center bg-light p-1 rounded border">
-                                        <span class="small font-weight-bold text-muted px-1"><i class="fas fa-user mr-1"></i>Employee:</span>
+                                    <div class="d-inline-flex align-items-center bg-light p-1 rounded border attn-emp-box">
+                                        <span class="small font-weight-bold text-muted px-1 attn-emp-label"><i class="fas fa-user mr-1"></i>Employee:</span>
                                         <select id="ddlAttnEmp" class="form-control form-control-sm border-0 bg-white" style="min-width: 220px; max-width: 300px; border-radius: 6px; font-weight: 600; color: #334155;" onchange="onAttnEmpChange();">
                                             @if (ViewBag.lstHierarchyEmployees != null)
                                             {
@@ -792,7 +823,7 @@
                                     </div>
 
                                     <!-- Quick Cycle Navigation Buttons -->
-                                    <div class="btn-group" role="group">
+                                    <div class="btn-group attn-cycle-group" role="group">
                                         <button type="button" class="btn btn-sm btn-cycle-nav" onclick="changeCycleOffset(-1);">
                                             <i class="fas fa-chevron-left mr-1"></i> Prev Cycle
                                         </button>
@@ -805,18 +836,18 @@
                                     </div>
 
                                     <!-- Date Range Inputs -->
-                                    <div class="d-inline-flex align-items-center bg-light p-1 rounded border">
-                                        <span class="small font-weight-bold text-muted px-1">From:</span>
+                                    <div class="d-inline-flex align-items-center bg-light p-1 rounded border attn-date-box">
+                                        <span class="small font-weight-bold text-muted px-1 attn-date-lbl">From:</span>
                                         <input type="date" id="attnFromDate" class="form-control form-control-sm border-0 bg-white" style="width: 135px; border-radius: 6px; font-weight: 600;" value="@defCycleFrom" />
-                                        <span class="small font-weight-bold text-muted px-1">To:</span>
+                                        <span class="small font-weight-bold text-muted px-1 attn-date-lbl">To:</span>
                                         <input type="date" id="attnToDate" class="form-control form-control-sm border-0 bg-white" style="width: 135px; border-radius: 6px; font-weight: 600;" value="@defCycleTo" />
-                                        <button class="btn btn-sm btn-primary ml-1" style="border-radius: 6px; padding: 2px 10px; font-size: 0.78rem;" onclick="applyCustomDateRange();" title="Apply Custom Dates">
+                                        <button class="btn btn-sm btn-primary ml-1 attn-apply-btn" style="border-radius: 6px; padding: 2px 10px; font-size: 0.78rem;" onclick="applyCustomDateRange();" title="Apply Custom Dates">
                                             <i class="fas fa-filter"></i> Apply
                                         </button>
                                     </div>
 
                                     <!-- Direct Regularization Hub Link -->
-                                    <a href="/Attendance/HrEmpAttendExp" class="btn-brand-maroon-sm" title="Attendance Regularization Hub">
+                                    <a href="/Attendance/HrEmpAttendExp" class="btn-brand-maroon-sm attn-reg-btn" title="Attendance Regularization Hub">
                                         <i class="fas fa-business-time mr-1"></i> Regularization Hub
                                     </a>
                                 </div>

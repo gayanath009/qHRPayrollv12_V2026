@@ -1,0 +1,135 @@
+@model List<qHRM.Areas.HRLetters.Data.HRLetterTemplate>
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "HR Letter Templates";
+}
+
+<style>
+    :root {
+        --org-primary: #540033;
+        --org-primary-light: #fdf2f8;
+        --org-primary-border: #fbcfe8;
+        --clr-border: rgba(2,6,23,0.06);
+        --clr-text: #0f172a;
+        --clr-muted: #475569;
+        --shadow-sm: 0 1px 6px rgba(2,6,23,0.04);
+    }
+    .org-hero-card {
+        background: #ffffff;
+        border-radius: 12px;
+        border: 1px solid var(--clr-border);
+        padding: 0.75rem 1.25rem;
+        margin-bottom: 1rem;
+        box-shadow: var(--shadow-sm);
+        position: relative;
+        overflow: hidden;
+    }
+    .org-hero-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 4px; height: 100%;
+        background: linear-gradient(180deg, #540033 0%, #830050 100%);
+    }
+    .org-icon-badge {
+        width: 38px; height: 38px; border-radius: 8px;
+        background: linear-gradient(135deg, #540033 0%, #750047 100%);
+        color: #ffffff; display: flex; align-items: center; justify-content: center;
+        font-size: 1.05rem; box-shadow: 0 2px 8px rgba(84, 0, 51, 0.2); flex-shrink: 0;
+    }
+    .org-title {
+        font-size: 1.2rem !important; font-weight: 700 !important;
+        color: #0f172a !important; letter-spacing: -0.01em; line-height: 1.2; margin: 0;
+    }
+    .org-category-pill {
+        background-color: var(--org-primary-light); color: var(--org-primary);
+        font-weight: 700; font-size: 0.65rem; letter-spacing: 0.05em;
+        padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--org-primary-border);
+    }
+    .org-breadcrumb { font-size: 0.75rem; color: var(--clr-muted); margin-top: 0.15rem; line-height: 1.2; }
+    .org-breadcrumb a { color: var(--clr-muted); text-decoration: none; }
+    .org-breadcrumb a:hover { color: var(--org-primary); }
+    .hrl-table thead th { background:#540033; color:#fff; font-size:0.78rem; text-transform:uppercase; border:none; }
+    .hrl-table tbody td { color:#111827 !important; vertical-align:middle; }
+    .hrl-table tbody td .font-weight-bold { color:#111827 !important; }
+    .btn-maroon { background:#540033; color:#fff !important; border:none; font-weight:600; }
+    .btn-maroon:hover { background:#3d0025; }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="org-hero-card">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center" style="gap: 0.75rem;">
+            <div class="d-flex align-items-center">
+                <div class="org-icon-badge mr-3">
+                    <i class="fas fa-file-word"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                        <h1 class="org-title">HR Letter Templates</h1>
+                        <span class="badge org-category-pill">HR LETTERS</span>
+                    </div>
+                    <div class="org-breadcrumb">
+                        <a href="/HRLetters/HRLetter/Index">HR Letters</a> / <span class="text-dark font-weight-medium">Templates</span>
+                        <span class="text-muted mx-1">&bull;</span>
+                        <span class="text-muted">Maintain letter formats, placeholders, signatory titles, and default workflow codes</span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex" style="gap:8px;">
+                <a asp-area="HRLetters" asp-controller="HRLetter" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i>Letter Requests
+                </a>
+                <a asp-area="HRLetters" asp-controller="HRLetterTemplate" asp-action="Create" class="btn btn-sm btn-maroon">
+                    <i class="fas fa-plus-circle mr-1"></i>Add Template
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 hrl-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Category</th>
+                            <th>Template Name</th>
+                            <th>Default Workflow</th>
+                            <th>Signatory Title</th>
+                            <th>Status</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model)
+                        {
+                            <tr>
+                                <td class="font-weight-bold" style="color:#540033;"><code>@t.TemplateCode</code></td>
+                                <td><span class="badge badge-light border">@t.Category</span></td>
+                                <td class="font-weight-bold">@t.TemplateName</td>
+                                <td><code>@t.DefaultWfCode</code></td>
+                                <td>@t.SignatoryTitle</td>
+                                <td>
+                                    @if (t.IsActive)
+                                    {
+                                        <span class="badge badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary">Inactive</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <a asp-area="HRLetters" asp-controller="HRLetterTemplate" asp-action="Edit" asp-route-id="@t.TemplateId"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit mr-1"></i>Edit
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

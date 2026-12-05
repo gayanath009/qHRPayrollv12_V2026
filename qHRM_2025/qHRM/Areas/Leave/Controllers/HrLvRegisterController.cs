@@ -101,9 +101,11 @@ namespace qHRM.Areas.Leave.Controllers
 
                 //Start | Usr Prv//
                 var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x => x.PrvCode == "LV_REG").FirstOrDefault();
-                ViewBag.RecAdd    = objprv?.RecAdd    ?? false;
-                ViewBag.RecEdit   = objprv?.RecEdit   ?? false;
-                ViewBag.RecDelete = objprv?.RecDelete ?? false;
+                bool isAdminGroup = (grpId == 1 || grpId == 2 || grpId == 9);
+                ViewBag.RecAdd         = objprv?.RecAdd    ?? false;
+                ViewBag.RecEdit        = objprv?.RecEdit   ?? false;
+                ViewBag.RecDelete      = isAdminGroup && (objprv?.RecDelete ?? false);
+                ViewBag.CanCancelLeave = ViewBag.RecDelete;
                 //End | Usr Prv//
 
 
@@ -504,7 +506,7 @@ namespace qHRM.Areas.Leave.Controllers
                             hrLvRstr.CurrAvblDays = 0;
                         }
 
-                        hrLvRstr.LvYear = DateTime.Now.Year;
+                        hrLvRstr.LvYear = hrLvRstr.StDate.Year >= 2000 ? hrLvRstr.StDate.Year : DateTime.Now.Year;
                         hrLvRstr.CrtId = userEmpSysId;
                         _dbCommitContext.commitChanges(LogEventTypes.INS, hrLvRstr, userEmpSysId);
 
@@ -858,6 +860,7 @@ namespace qHRM.Areas.Leave.Controllers
                         }
 
                         hrLvRstr.LvSdlId = (hrLvRstr.LvSdlId == null || hrLvRstr.LvSdlId == 0) ? null : hrLvRstr.LvSdlId;
+                        hrLvRstr.LvYear = hrLvRstr.StDate.Year >= 2000 ? hrLvRstr.StDate.Year : DateTime.Now.Year;
                         hrLvRstr.CurrAvblDays = 0;
                         hrLvRstr.RecStat = 1;
                         hrLvRstr.CrtId = userEmpSysId;
@@ -889,12 +892,19 @@ namespace qHRM.Areas.Leave.Controllers
             }
         }
 
-        // GET: HrLvRegister/Delete
+        // GET: HrLvRegister/Delete (Admin-Only Cancel Leave Confirmation)
         [HttpGet]
         public IActionResult DeleteGet(int id)
         {
             try
             {
+                int grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
+                bool isAdminGroup = (grpId == 1 || grpId == 2 || grpId == 9);
+                if (!isAdminGroup)
+                {
+                    return Content("<div class='alert alert-warning m-3'>Only Administrators are allowed to cancel leave records.</div>");
+                }
+
                 var lvRgtr = _leaveContext.GetHrLvRegisterByLvId(id) ?? _hrmContext.HrLvRegister.FirstOrDefault(x => x.LvId == id);
                 if (lvRgtr == null)
                 {
@@ -902,9 +912,8 @@ namespace qHRM.Areas.Leave.Controllers
                 }
 
                 //Start | Usr Prv//
-                int grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
-                var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x => x.PrvCode == "LV_REG").FirstOrDefault();                
-                ViewBag.RecDelete = objprv != null ? objprv.RecDelete : true;
+                var objprv = _prvContext.Get("_user_priv_group", grpId).Where(x => x.PrvCode == "LV_REG").FirstOrDefault();
+                ViewBag.RecDelete = isAdminGroup && (objprv?.RecDelete ?? true);
                 //End | Usr Prv//
 
                 return PartialView("_HrLvRegister_Delete", lvRgtr);
@@ -915,69 +924,63 @@ namespace qHRM.Areas.Leave.Controllers
             }
         }
 
-        // POST: HrLvRegister/Delete
+        // POST: HrLvRegister/Delete (Admin-Only Cancel Leave: Status -> Inactive, WfStat -> Cancelled, Balance Updated)
         [HttpPost]
         public async Task<IActionResult> Delete(HrLvRegister hrLvRstr)
         {
             try
             {
-                // 1. Clean up attached documents for this leave
-                var regDocs = _hrmContext.HrLvRegDocs.Where(d => d.LvId == hrLvRstr.LvId).ToList();
-                if (regDocs.Any())
+                int grpId = Convert.ToInt32(HttpContext.Session.GetInt32("userGrpId"));
+                bool isAdminGroup = (grpId == 1 || grpId == 2 || grpId == 9);
+                if (!isAdminGroup)
                 {
-                    _hrmContext.HrLvRegDocs.RemoveRange(regDocs);
-                    _hrmContext.SaveChanges();
+                    return RedirectToAction(nameof(Index)).WithWarning("Leave Register", "Access Denied: Only Administrators can cancel leave records.");
                 }
 
-                // 2. Clean up any related workflow instances & tracking records for this leave
-                var wfInstances = _hrmContext.HrLvWfInstance.Where(w => w.LvId == hrLvRstr.LvId).ToList();
-                if (wfInstances.Any())
+                var existingLeave = _hrmContext.HrLvRegister.FirstOrDefault(x => x.LvId == hrLvRstr.LvId);
+                if (existingLeave == null)
                 {
-                    _hrmContext.HrLvWfInstance.RemoveRange(wfInstances);
-                    _hrmContext.SaveChanges();
+                    return RedirectToAction(nameof(Index)).WithWarning("Leave Register", "Leave record not found.");
                 }
 
-                // 3. Fetch the existing entity to ensure clean detachment and deletion
-                var existingLeave = _leaveContext.GetHrLvRegisterByLvId(hrLvRstr.LvId);
-                var leaveToDelete = existingLeave ?? hrLvRstr;
+                if (existingLeave.RecStat == 0 && string.Equals(existingLeave.WfStat, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                {
+                    return RedirectToAction(nameof(Index)).WithWarning("Leave Register", "This leave record is already cancelled.");
+                }
 
                 int userEmpSysId = Convert.ToInt32(HttpContext.Session.GetInt32("userEmpSysId"));
-                int empSysId = leaveToDelete.EmpSysId ?? userEmpSysId;
+                int empSysId = existingLeave.EmpSysId ?? userEmpSysId;
+                bool wasApproved = existingLeave.WfStat == "Approved" || existingLeave.RecStat == 2;
 
-                // 4. If this leave was approved, restore running balance
-                if (_balanceService != null && (existingLeave?.WfStat == "Approved" || existingLeave?.RecStat == 2))
+                // 1. Update Leave Register status only (no hard delete): Inactive (0) & Workflow Status = Cancelled
+                existingLeave.RecStat = 0;
+                existingLeave.WfStat = "Cancelled";
+                _hrmContext.HrLvRegister.Update(existingLeave);
+
+                // 2. Mark any linked workflow tracking instances as Cancelled (keeps history & clears pending counts)
+                var wfInstances = _hrmContext.HrLvWfInstance.Where(w => w.LvId == existingLeave.LvId).ToList();
+                foreach (var wf in wfInstances)
                 {
-                    await _balanceService.RestoreLeaveBalanceAsync(leaveToDelete.LvId, userEmpSysId, "Leave record deleted/cancelled");
+                    wf.WfStatus = "Cancelled";
+                    wf.MdfDateTime = DateTime.Now;
                 }
 
-                _dbCommitContext.commitChanges(LogEventTypes.DEL, leaveToDelete, userEmpSysId);
+                await _hrmContext.SaveChangesAsync();
 
-                // 5. Updating the Attendance Process
-                _attdContext.LoadHrEmpAtndc("S", empSysId, leaveToDelete.StDate, leaveToDelete.EndDate, AtndcLdPrcTyp.LV, "LV-Id" + leaveToDelete.LvId.ToString(), false, leaveToDelete.CrtId);
+                // 3. Restore leave balance if previously approved (in-progress leaves are automatically excluded once RecStat=0 & WfStat='Cancelled')
+                if (_balanceService != null && wasApproved)
+                {
+                    await _balanceService.RestoreLeaveBalanceAsync(existingLeave.LvId, userEmpSysId, "Leave Cancelled by Admin");
+                }
 
-                return RedirectToAction(nameof(Index)).WithSuccess("Leave Register", "Record Deleted Successfully");
+                // 4. Revert attendance records for the cancelled leave period
+                _attdContext.LoadHrEmpAtndc("S", empSysId, existingLeave.StDate, existingLeave.EndDate, AtndcLdPrcTyp.LV, "LV-Id" + existingLeave.LvId.ToString(), false, existingLeave.CrtId);
+
+                return RedirectToAction(nameof(Index)).WithSuccess("Leave Register", "Leave cancelled successfully. Status set to Inactive, Workflow Status set to Cancelled, and leave balance updated.");
             }
             catch (Exception ex)
             {
-                var fullError = $"{ex.Message} {(ex.InnerException != null ? ex.InnerException.Message : string.Empty)}";
-                string userFriendlyMsg;
-
-                if (fullError.Contains("FK_HR_LvRegDocs_HR_LvRegister", StringComparison.OrdinalIgnoreCase) ||
-                    fullError.Contains("HR_LvRegDocs", StringComparison.OrdinalIgnoreCase))
-                {
-                    userFriendlyMsg = "Cannot delete this leave record because it has attached documents or medical certificates associated with it.";
-                }
-                else if (fullError.Contains("REFERENCE constraint", StringComparison.OrdinalIgnoreCase) ||
-                         fullError.Contains("conflicted with the REFERENCE constraint", StringComparison.OrdinalIgnoreCase))
-                {
-                    userFriendlyMsg = "Cannot delete this leave record because it is referenced by other system records or processes.";
-                }
-                else
-                {
-                    userFriendlyMsg = "An error occurred while deleting the leave record. Please try again or contact your administrator.";
-                }
-
-                return RedirectToAction(nameof(Index)).WithWarning("Leave Register", userFriendlyMsg);
+                return RedirectToAction(nameof(Index)).WithWarning("Leave Register", $"An error occurred while cancelling the leave record: {ex.Message}");
             }
         }
 

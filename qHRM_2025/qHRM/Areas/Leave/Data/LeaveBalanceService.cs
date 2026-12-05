@@ -126,8 +126,10 @@ namespace qHRM.Areas.Leave.Data
                         return result;
                 }
 
-                DateTime evalDate = asOfDate ?? DateTime.Today;
-                if (year <= 0) year = evalDate.Year;
+                DateTime evalDate = (asOfDate.HasValue && asOfDate.Value.Year >= 2000 && asOfDate.Value.Year <= 2100)
+                    ? asOfDate.Value
+                    : DateTime.Today;
+                if (year < 2000 || year > 2100) year = evalDate.Year;
 
                 var emp = await _hrmContext.HrEmpGenInfo
                     .Include(e => e.Rel)

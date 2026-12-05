@@ -24,6 +24,8 @@ using qHRM.Areas.Notify.Data;
 using qHRM.Areas.Notify.Models;
 using qHRM.Areas.Attendance.Data;
 using qHRM.Areas.WorkShift.Data;
+using qHRM.Areas.HRLetters.Data;
+using qHRM.Areas.HRLetters.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.IO;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +56,15 @@ namespace qHR
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddControllersWithViews();
+
+            // Register HR Letters module DbContext (uses the same connection string as the main HR Master context)
+            services.AddDbContext<HRLetterDbContext>(options =>
+                options.UseSqlServer(Configuration.GetConnectionString("qHRconString")));
+
+            // Register HR Letters services
+            services.AddScoped<IHRTemplateService, HRTemplateService>();
+            services.AddScoped<IHRRequestService, HRRequestService>();
+            services.AddScoped<IHRWorkflowService, HRWorkflowService>();
             //Added By Gayanath 29/06/2020 (To Windows Authentication)            
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddHttpContextAccessor();
@@ -352,6 +363,10 @@ namespace qHR
                     name: "Reports",
                     areaName: "Reports",
                     pattern: "Reports/{controller=HrOperations}/{action=DocumentExpiry}/{id?}");
+                endpoints.MapAreaControllerRoute(
+                    name: "HRLetters",
+                    areaName: "HRLetters",
+                    pattern: "HRLetters/{controller=HRLetter}/{action=Index}/{id?}");
                 // ── Leave Workflow Integration API endpoints ──────────────────
                 // Webhook callback from Dynamic Workflow Engine
                 endpoints.MapControllerRoute(

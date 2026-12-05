@@ -28,6 +28,7 @@
     <None Remove="Areas\Payroll\Views\HrPrLvSlry\**" />
     <Content Remove="wwwroot\salary\**" />
     <None Include="wwwroot\salary\**" />
+    <Content Remove="wwwroot\**\~$*" />
   </ItemGroup>
 
   <ItemGroup>

@@ -53,6 +53,81 @@ namespace qHRM.Area.Config
             catch (Exception ex) { throw ex; }
         }
 
+        public bool GetAllowQcsEmailPasswordReset()
+        {
+            try
+            {
+                var conn = _hrmContext.Database.GetDbConnection();
+                bool shouldClose = conn.State != System.Data.ConnectionState.Open;
+                if (shouldClose) conn.Open();
+                try
+                {
+                    using var cmd = conn.CreateCommand();
+                    cmd.CommandText = @"
+                        IF OBJECT_ID(N'[dbo].[SYS_AuthConfig]', N'U') IS NOT NULL
+                            SELECT [Setting_Val] FROM [dbo].[SYS_AuthConfig] WHERE [Setting_Key] = 'AllowQcsEmailPasswordReset'
+                        ELSE
+                            SELECT 'true'";
+                    var val = cmd.ExecuteScalar()?.ToString();
+                    if (string.IsNullOrWhiteSpace(val)) return true;
+                    return string.Equals(val.Trim(), "true", StringComparison.OrdinalIgnoreCase) || val.Trim() == "1";
+                }
+                finally
+                {
+                    if (shouldClose) conn.Close();
+                }
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        public void SetAllowQcsEmailPasswordReset(bool allow, int? modifiedBy = null)
+        {
+            var conn = _hrmContext.Database.GetDbConnection();
+            bool shouldClose = conn.State != System.Data.ConnectionState.Open;
+            if (shouldClose) conn.Open();
+            try
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+                    IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[SYS_AuthConfig]') AND type = 'U')
+                    BEGIN
+                        CREATE TABLE [dbo].[SYS_AuthConfig] (
+                            [Setting_Key]  NVARCHAR(100) NOT NULL PRIMARY KEY,
+                            [Setting_Val]  NVARCHAR(200) NOT NULL,
+                            [Description]  NVARCHAR(300) NULL,
+                            [Mdf_By]       INT NULL,
+                            [Mdf_DateTime] DATETIME NOT NULL DEFAULT GETDATE()
+                        );
+                    END
+                    IF EXISTS (SELECT 1 FROM [dbo].[SYS_AuthConfig] WHERE [Setting_Key] = 'AllowQcsEmailPasswordReset')
+                        UPDATE [dbo].[SYS_AuthConfig]
+                        SET [Setting_Val] = @Val, [Mdf_By] = @MdfBy, [Mdf_DateTime] = GETDATE()
+                        WHERE [Setting_Key] = 'AllowQcsEmailPasswordReset'
+                    ELSE
+                        INSERT INTO [dbo].[SYS_AuthConfig] ([Setting_Key], [Setting_Val], [Description], [Mdf_By], [Mdf_DateTime])
+                        VALUES ('AllowQcsEmailPasswordReset', @Val, 'Allow @qcs-qatar.com email accounts to use Forgot Password', @MdfBy, GETDATE());";
+
+                var pVal = cmd.CreateParameter();
+                pVal.ParameterName = "@Val";
+                pVal.Value = allow ? "true" : "false";
+                cmd.Parameters.Add(pVal);
+
+                var pMdf = cmd.CreateParameter();
+                pMdf.ParameterName = "@MdfBy";
+                pMdf.Value = (object)modifiedBy ?? DBNull.Value;
+                cmd.Parameters.Add(pMdf);
+
+                cmd.ExecuteNonQuery();
+            }
+            finally
+            {
+                if (shouldClose) conn.Close();
+            }
+        }
+
         #endregion
 
         /// <summary>

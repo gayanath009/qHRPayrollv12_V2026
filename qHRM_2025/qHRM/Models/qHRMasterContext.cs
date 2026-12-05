@@ -2216,7 +2216,6 @@ namespace qHRM.Models
                     .HasDefaultValueSql("((1))");
 
                 entity.Property(e => e.Ref)
-                    .IsRequired()
                     .HasMaxLength(20);
 
                 entity.Property(e => e.ShtRmk)
@@ -2286,7 +2285,6 @@ namespace qHRM.Models
                     .HasDefaultValueSql("((1))");
 
                 entity.Property(e => e.Ref)
-                    .IsRequired()
                     .HasMaxLength(20);
 
                 entity.Property(e => e.ShtRmk)
@@ -2591,7 +2589,6 @@ namespace qHRM.Models
                     .HasDefaultValueSql("((1))");
 
                 entity.Property(e => e.Ref)
-                    .IsRequired()
                     .HasMaxLength(20);
 
                 entity.Property(e => e.ShtRmk)
@@ -2774,7 +2771,6 @@ namespace qHRM.Models
                     .HasDefaultValueSql("((1))");
 
                 entity.Property(e => e.Ref)
-                    .IsRequired()
                     .HasMaxLength(20);
 
                 entity.Property(e => e.ShtRmk)

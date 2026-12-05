@@ -1,0 +1,420 @@
+@model qHRM.Areas.HRLetters.ViewModels.HRLetterDetailsViewModel
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = $"HR Letter - {Model.Request.RefNo}";
+    var r = Model.Request;
+    var e = Model.Employee;
+}
+
+<style>
+    .org-hero-card {
+        background: #ffffff; border-radius: 12px; border: 1px solid rgba(2,6,23,0.06);
+        padding: 0.75rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 6px rgba(2,6,23,0.04);
+        position: relative; overflow: hidden;
+    }
+    .org-hero-card::before {
+        content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+        background: linear-gradient(180deg, #540033 0%, #830050 100%);
+    }
+    .org-icon-badge {
+        width: 38px; height: 38px; border-radius: 8px;
+        background: linear-gradient(135deg, #540033 0%, #750047 100%);
+        color: #ffffff; display: flex; align-items: center; justify-content: center;
+        font-size: 1.05rem; box-shadow: 0 2px 8px rgba(84, 0, 51, 0.2); flex-shrink: 0;
+    }
+    .org-title { font-size: 1.2rem !important; font-weight: 700 !important; color: #0f172a !important; line-height: 1.2; margin: 0; }
+    .org-category-pill { background-color: #fdf2f8; color: #540033; font-weight: 700; font-size: 0.65rem; letter-spacing: 0.05em; padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid #fbcfe8; }
+    .org-breadcrumb { font-size: 0.75rem; color: #475569; margin-top: 0.15rem; line-height: 1.2; }
+    .org-breadcrumb a { color: #475569; text-decoration: none; }
+    .hrl-card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.03); }
+    .hrl-title { color:#540033; font-weight:700; font-size:0.95rem; border-bottom:2px solid rgba(84,0,51,0.15); padding-bottom:6px; margin-bottom:12px; }
+    .wf-step-pill { border-radius:8px; padding:10px 12px; border:1px solid #e2e8f0; background:#f8fafc; height:100%; }
+    .wf-step-completed { border-color:#10b981; background:#ecfdf5; }
+    .wf-step-current { border-color:#540033; background:#fdf2f8; box-shadow:0 2px 8px rgba(84,0,51,0.12); }
+    .wf-step-rejected { border-color:#dc2626; background:#fef2f2; }
+    .letter-paper {
+        background:#fff;
+        border:1px solid #cbd5e1;
+        border-top:5px solid #540033;
+        border-radius:6px;
+        padding:28px 34px;
+        font-family:'Calibri','Segoe UI',sans-serif;
+        font-size:0.95rem;
+        line-height:1.65;
+        white-space:pre-line;
+        color:#1e293b;
+        box-shadow:0 4px 14px rgba(0,0,0,0.06);
+    }
+    .btn-maroon { background:#540033; color:#fff !important; border:none; font-weight:600; }
+    .btn-maroon:hover { background:#3d0025; }
+    .req-info-table td {
+        color: #64748b !important;
+        padding: 0.45rem 0.5rem;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+    }
+    .req-info-table td:first-child {
+        color: #540033 !important;
+        font-weight: 600;
+        width: 42%;
+    }
+
+    /* Fallback print styles if user presses Ctrl+P directly */
+    @@media print {
+        body * {
+            visibility: hidden !important;
+        }
+        #hrLetterPrintArea, #hrLetterPrintArea * {
+            visibility: visible !important;
+        }
+        #hrLetterPrintArea {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 15mm 18mm !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+            font-family: 'Calibri', 'Segoe UI', Arial, sans-serif !important;
+            font-size: 11.5pt !important;
+            line-height: 1.65 !important;
+        }
+    }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="org-hero-card">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center" style="gap: 0.75rem;">
+            <div class="d-flex align-items-center">
+                <div class="org-icon-badge mr-3">
+                    <i class="fas fa-file-contract"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                        <h1 class="org-title">@r.RefNo &mdash; @r.LetterCategory</h1>
+                        <span class="badge org-category-pill">HR LETTERS</span>
+                    </div>
+                    <div class="org-breadcrumb">
+                        <a href="/HRLetters/HRLetter/Index">HR Letters</a> / <span class="text-dark font-weight-medium">Request Details</span>
+                        <span class="text-muted mx-1">&bull;</span>
+                        <span class="text-muted">@r.Template?.TemplateName &bull; Requested on @r.CrtDateTime.ToString("dd-MMM-yyyy HH:mm")</span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex" style="gap:8px;">
+                @if (Model.CanDownloadLetter)
+                {
+                    <a asp-area="HRLetters" asp-controller="HRLetter" asp-action="Download" asp-route-id="@r.RequestId"
+                       class="btn btn-sm btn-success font-weight-bold">
+                        <i class="fas fa-file-word mr-1"></i>Download Word (.docx)
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="openPdfPrintPreview();">
+                        <i class="fas fa-print mr-1"></i>Print
+                    </button>
+                }
+                <a asp-area="HRLetters" asp-controller="HRLetter" asp-action="Pending" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-tasks mr-1"></i>Approvals Queue
+                </a>
+                <a asp-area="HRLetters" asp-controller="HRLetter" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i>My Requests
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workflow Progress Tracker -->
+    <div class="hrl-card p-3 mb-3">
+        <div class="hrl-title d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-project-diagram mr-1"></i>Workflow Progress (@r.WfCode)</span>
+            <span class="badge @(r.WfStatus == "Completed" ? "badge-success" : r.WfStatus == "Rejected" ? "badge-danger" : r.WfStatus == "HR Task Pending" ? "badge-info" : "badge-warning") px-3 py-1">
+                @r.WfStatus
+            </span>
+        </div>
+        <div class="row">
+            @foreach (var step in Model.WorkflowSteps)
+            {
+                string cls = step.Status switch
+                {
+                    "Completed" => "wf-step-completed",
+                    "Current" => "wf-step-current",
+                    "Rejected" => "wf-step-rejected",
+                    _ => ""
+                };
+                string icon = step.Status switch
+                {
+                    "Completed" => "fas fa-check-circle text-success",
+                    "Current" => "fas fa-clock text-primary",
+                    "Rejected" => "fas fa-times-circle text-danger",
+                    _ => "far fa-circle text-muted"
+                };
+                <div class="col-12 col-sm-6 col-md mb-2">
+                    <div class="wf-step-pill @cls">
+                        <div class="small font-weight-bold">
+                            <i class="@icon mr-1"></i>Step @step.StepNo: @step.StepName
+                        </div>
+                        <div class="small text-muted mt-1">@step.ApproverName</div>
+                        <span class="badge badge-light border mt-1" style="font-size:0.7rem;">@step.Status</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Request Summary + Action Panel + Audit History -->
+        <div class="col-lg-5 mb-3">
+            <!-- Approver Action Box -->
+            @if (Model.CanApprove)
+            {
+                <div class="hrl-card p-3 mb-3" style="border-left:5px solid #d97706;">
+                    <div class="hrl-title"><i class="fas fa-gavel mr-1"></i>Approval Action (@r.CurrentStepName)</div>
+                    <form id="frmHrlApprove" asp-area="HRLetters" asp-controller="HRLetter" asp-action="Approve" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.RequestId" />
+                        <input type="hidden" name="approved" id="hdnHrlApproved" value="" />
+                        <div class="form-group">
+                            <label class="small font-weight-bold">Comments / Remarks</label>
+                            <textarea name="comments" rows="2" class="form-control form-control-sm" placeholder="Optional remarks (recommended if rejecting)..."></textarea>
+                        </div>
+                        <div class="d-flex" style="gap:10px;">
+                            <button type="button" id="btnHrlApprove" class="btn btn-sm btn-success font-weight-bold flex-fill"
+                                    onclick="submitHrlApproval(true);">
+                                <i class="fas fa-check mr-1"></i>Approve
+                            </button>
+                            <button type="button" id="btnHrlReject" class="btn btn-sm btn-danger font-weight-bold flex-fill"
+                                    onclick="submitHrlApproval(false);">
+                                <i class="fas fa-times mr-1"></i>Reject
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            }
+
+            <!-- HR Assistant Work Task Box -->
+            @if (Model.CanCompleteWorkTask)
+            {
+                <div class="hrl-card p-3 mb-3" style="border-left:5px solid #0d9488;">
+                    <div class="hrl-title"><i class="fas fa-clipboard-check mr-1"></i>HR Assistant Work Task (@Model.HrAssistantName)</div>
+                    <p class="small text-muted mb-2">
+                        All approvals are complete. Download the generated Word letter, print on official letterhead for signature, and mark the work task completed.
+                    </p>
+                    <form id="frmHrlCompleteTask" asp-area="HRLetters" asp-controller="HRLetter" asp-action="CompleteTask" method="post" onsubmit="return submitHrlCompleteTask();">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.RequestId" />
+                        <div class="form-group">
+                            <input type="text" name="comments" class="form-control form-control-sm" placeholder="Issuance remarks (e.g. Printed & handed over)..." />
+                        </div>
+                        <button type="submit" id="btnHrlCompleteTask" class="btn btn-sm btn-maroon btn-block">
+                            <i class="fas fa-check-double mr-1"></i>Mark Work Task Completed &amp; Issue Letter
+                        </button>
+                    </form>
+                </div>
+            }
+
+            <!-- Employee & Request Info -->
+            <div class="hrl-card p-3 mb-3">
+                <div class="hrl-title"><i class="fas fa-info-circle mr-1"></i>Request Information</div>
+                <table class="table table-sm table-borderless mb-0 small req-info-table">
+                    <tr><td>Employee</td><td class="font-weight-bold">@e?.FullName (@e?.EmpId)</td></tr>
+                    <tr><td>Department</td><td>@e?.Department</td></tr>
+                    <tr><td>Designation</td><td>@e?.Designation</td></tr>
+                    <tr><td>Reporting Manager</td><td>@e?.ReportingManager</td></tr>
+                    <tr><td>Date of Join</td><td>@e?.DateOfJoin.ToString("dd-MMM-yyyy")</td></tr>
+                    <tr><td>Work Type / Seating</td><td>@e?.WorkType / @e?.SeatingLocation</td></tr>
+                    <tr><td>QID / Passport</td><td>@e?.QID / @e?.PassportNumber</td></tr>
+                    <tr><td>Purpose</td><td class="font-weight-bold">@r.Purpose @(string.IsNullOrWhiteSpace(r.PurposeOther) ? "" : $"({r.PurposeOther})")</td></tr>
+                    @if (!string.IsNullOrWhiteSpace(r.Addressee))
+                    {
+                        <tr><td>Addressee</td><td>@r.Addressee</td></tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.BankName))
+                    {
+                        <tr><td>Bank / Account</td><td>@r.BankName &bull; @r.AccountNumber</td></tr>
+                    }
+                    @if (r.CurrentSalary.HasValue)
+                    {
+                        <tr><td>Monthly Gross Salary</td><td class="font-weight-bold">QAR @r.CurrentSalary.Value.ToString("N2")</td></tr>
+                    }
+                    @if (r.LoanAmount.HasValue)
+                    {
+                        <tr><td>Loan / CC Amount</td><td>QAR @r.LoanAmount.Value.ToString("N2")</td></tr>
+                    }
+                    @if (r.CurrentLoanBalance.HasValue)
+                    {
+                        <tr><td>Current Loan Balance</td><td>QAR @r.CurrentLoanBalance.Value.ToString("N2")</td></tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.SettlementInfo))
+                    {
+                        <tr><td>Settlement Info</td><td>@r.SettlementInfo</td></tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.VisaCountry))
+                    {
+                        <tr><td>Visa Country / Type</td><td>@r.VisaCountry &bull; @r.VisaType</td></tr>
+                    }
+                    @if (r.RequiresPoloOwwa)
+                    {
+                        <tr><td>POLO-OWWA</td><td><span class="badge badge-info">Yes (Filipino National)</span></td></tr>
+                    }
+                </table>
+            </div>
+
+            <!-- Audit History -->
+            <div class="hrl-card p-3">
+                <div class="hrl-title"><i class="fas fa-history mr-1"></i>Approval History</div>
+                @if (!Model.History.Any())
+                {
+                    <div class="small text-muted">No history recorded yet.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var h in Model.History)
+                        {
+                            <li class="list-group-item px-0 py-2">
+                                <div class="d-flex justify-content-between">
+                                    <strong>@h.StepName &mdash; @h.ActionByName</strong>
+                                    <span class="badge @(h.ActionStatus == "Rejected" ? "badge-danger" : h.ActionStatus == "Completed" ? "badge-success" : "badge-primary")">@h.ActionStatus</span>
+                                </div>
+                                <div class="text-muted" style="font-size:0.75rem;">@h.ActionDateTime.ToString("dd-MMM-yyyy HH:mm")</div>
+                                @if (!string.IsNullOrWhiteSpace(h.Comments))
+                                {
+                                    <div class="mt-1 text-dark">@h.Comments</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <!-- Right Column: Live Rendered Letter Preview -->
+        <div class="col-lg-7 mb-3">
+            <div class="hrl-card p-3">
+                <div class="hrl-title"><i class="fas fa-file-alt mr-1"></i>Generated Letter Preview</div>
+                <div class="letter-paper" id="hrLetterPrintArea">
+                    <div id="hrLetterPrintContent">@Model.RenderedLetterText</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PDF Print Preview Modal -->
+<div class="modal fade" id="hrLetterPdfPreviewModal" tabindex="-1" role="dialog" aria-labelledby="hrLetterPdfPreviewTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered" role="document" style="max-width: 920px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
+            <div class="modal-header py-2 px-3" style="background: linear-gradient(135deg, #540033 0%, #750047 100%); color: #fff;">
+                <h6 class="modal-title font-weight-bold mb-0" id="hrLetterPdfPreviewTitle">
+                    <i class="fas fa-file-pdf mr-2"></i>PDF Print Preview &mdash; @r.RefNo
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity:0.9;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-0 position-relative" style="background: #525659; height: 75vh;">
+                <div id="hrLetterPdfLoader" class="d-flex flex-column align-items-center justify-content-center text-white h-100 w-100 position-absolute" style="top:0; left:0; z-index:2; background:#525659;">
+                    <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                    <span class="small">Generating PDF Print Preview...</span>
+                </div>
+                <iframe id="hrLetterPdfFrame" src="about:blank" style="width:100%; height:100%; border:none; display:block;" title="HR Letter PDF Preview"></iframe>
+            </div>
+            <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between align-items-center">
+                <div class="small text-muted">
+                    <i class="fas fa-info-circle mr-1"></i>A4 Letterhead Print Format (PDF)
+                </div>
+                <div class="d-flex" style="gap: 8px;">
+                    <a id="btnOpenPdfNewTab"
+                       href="@Url.Action("PreviewPdf", "HRLetter", new { area = "HRLetters", id = r.RequestId })"
+                       target="_blank" rel="noopener"
+                       class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-external-link-alt mr-1"></i>Open in New Tab
+                    </a>
+                    <a id="btnDownloadPdf"
+                       href="@Url.Action("PreviewPdf", "HRLetter", new { area = "HRLetters", id = r.RequestId, download = true })"
+                       class="btn btn-sm btn-outline-danger font-weight-bold">
+                        <i class="fas fa-file-pdf mr-1"></i>Download PDF
+                    </a>
+                    <button type="button" class="btn btn-sm btn-maroon px-3" onclick="printLoadedPdf();">
+                        <i class="fas fa-print mr-1"></i>Print PDF
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function submitHrlApproval(isApproved) {
+            if (!isApproved && !confirm('Are you sure you want to reject this HR Letter request?')) {
+                return;
+            }
+            var $approveBtn = $('#btnHrlApprove');
+            var $rejectBtn = $('#btnHrlReject');
+            if ($approveBtn.prop('disabled') || $rejectBtn.prop('disabled')) return;
+
+            $('#hdnHrlApproved').val(isApproved ? 'true' : 'false');
+            $approveBtn.prop('disabled', true);
+            $rejectBtn.prop('disabled', true);
+
+            if (isApproved) {
+                $approveBtn.html('<i class="fas fa-spinner fa-spin mr-1"></i>Approving...');
+            } else {
+                $rejectBtn.html('<i class="fas fa-spinner fa-spin mr-1"></i>Rejecting...');
+            }
+            document.getElementById('frmHrlApprove').submit();
+        }
+
+        function submitHrlCompleteTask() {
+            var $btn = $('#btnHrlCompleteTask');
+            if ($btn.data('submitting')) return false;
+            $btn.data('submitting', true)
+                .prop('disabled', true)
+                .html('<i class="fas fa-spinner fa-spin mr-1"></i>Completing Task...');
+            return true;
+        }
+
+        function openPdfPrintPreview() {
+            var pdfUrl = '@Url.Action("PreviewPdf", "HRLetter", new { area = "HRLetters", id = r.RequestId })';
+            var iframe = document.getElementById('hrLetterPdfFrame');
+            var loader = document.getElementById('hrLetterPdfLoader');
+
+            if (loader) {
+                loader.classList.remove('d-none');
+                loader.classList.add('d-flex');
+            }
+
+            iframe.onload = function () {
+                if (loader) {
+                    loader.classList.remove('d-flex');
+                    loader.classList.add('d-none');
+                }
+            };
+
+            iframe.src = pdfUrl + '?_t=' + new Date().getTime();
+            $('#hrLetterPdfPreviewModal').modal('show');
+        }
+
+        function printLoadedPdf() {
+            var iframe = document.getElementById('hrLetterPdfFrame');
+            try {
+                if (iframe && iframe.contentWindow) {
+                    iframe.contentWindow.focus();
+                    iframe.contentWindow.print();
+                    return;
+                }
+            } catch (e) { }
+            window.open('@Url.Action("PreviewPdf", "HRLetter", new { area = "HRLetters", id = r.RequestId })', '_blank');
+        }
+
+        $('#hrLetterPdfPreviewModal').on('hidden.bs.modal', function () {
+            var iframe = document.getElementById('hrLetterPdfFrame');
+            if (iframe) iframe.src = 'about:blank';
+        });
+    </script>
+}

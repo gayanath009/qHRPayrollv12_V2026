@@ -1,0 +1,426 @@
+@model qHRM.Areas.HRLetters.ViewModels.HRLetterDetailsViewModel
+
+@if (Model == null || Model.Request == null)
+{
+    <div class="alert alert-warning m-4">
+        <i class="fas fa-exclamation-triangle mr-2"></i> Unable to load HR Letter approval timeline data.
+    </div>
+}
+else
+{
+    var r = Model.Request;
+    var emp = Model.Employee;
+    var submittedHist = Model.History?.FirstOrDefault(h => h.ActionStatus == "Submitted");
+
+    // Build combined timeline nodes: Step 0 (Employee Submitted) + all workflow steps
+    var nodes = new List<(string EmployeeName, string RoleName, string Status, string ActionDate, string Comments, bool IsCompleted, bool IsRejected, bool IsCurrent)>();
+
+    nodes.Add((
+        emp?.FullName ?? $"Employee #{r.EmpSysId}",
+        "Employee Request",
+        "Submitted",
+        (submittedHist?.ActionDateTime ?? r.CrtDateTime).ToString("dd-MMM-yyyy HH:mm"),
+        submittedHist?.Comments,
+        true,
+        false,
+        false
+    ));
+
+    foreach (var step in Model.WorkflowSteps)
+    {
+        var hist = Model.History?.LastOrDefault(h => h.StepNo == step.StepNo && h.ActionStatus != "Submitted");
+        bool isComp = step.Status == "Completed";
+        bool isRej = step.Status == "Rejected";
+        bool isCurr = step.Status == "Current";
+
+        string displayStatus = isComp
+            ? (step.IsWorkTask ? "Issued" : "Approved")
+            : isRej
+                ? "Rejected"
+                : isCurr
+                    ? (step.IsWorkTask ? "Work Task Pending" : "Pending Approval")
+                    : "Waiting";
+
+        nodes.Add((
+            step.ApproverName,
+            step.StepName,
+            displayStatus,
+            hist != null ? hist.ActionDateTime.ToString("dd-MMM-yyyy HH:mm") : string.Empty,
+            hist?.Comments,
+            isComp,
+            isRej,
+            isCurr
+        ));
+    }
+
+    <div class="p-4" style="background-color: #ffffff; min-height: 280px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+        <!-- Top Header: Requester Name & Ref on Left | Status on Right -->
+        <div class="d-flex justify-content-between align-items-start mb-4 pb-3 border-bottom" style="border-color: #e2e8f0 !important;">
+            <div>
+                <h4 class="font-weight-bold mb-1" style="font-size: 1.35rem; letter-spacing: -0.3px; color: #0f172a !important;">
+                    @(emp?.FullName ?? "Employee")
+                </h4>
+                <div class="text-muted" style="font-size: 0.95rem; color: #64748b; font-weight: 500;">
+                    @r.LetterCategory &mdash; @r.RefNo
+                </div>
+                <div class="text-secondary small mt-1" style="color: #475569;">
+                    <i class="fas fa-tag mr-1" style="color: #540033;"></i>
+                    <span class="font-weight-bold">Purpose:</span> @r.Purpose @(string.IsNullOrWhiteSpace(r.PurposeOther) ? "" : $"({r.PurposeOther})")
+                    @if (!string.IsNullOrWhiteSpace(r.Addressee))
+                    {
+                        <span class="mx-2">&bull;</span>
+                        <span class="font-weight-bold">Addressee:</span> @r.Addressee
+                    }
+                </div>
+                <div class="text-secondary small mt-1" style="color: #475569;">
+                    <i class="fas fa-map-marker-alt mr-1" style="color: #540033;"></i>
+                    <span class="font-weight-bold">Seating Location:</span> @(string.IsNullOrWhiteSpace(emp?.SeatingLocation) ? "—" : emp.SeatingLocation)
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="font-weight-bold" style="font-size: 1.25rem; color: #0f172a;">
+                    Status :
+                    @if (r.WfStatus == "Completed")
+                    {
+                        <span style="color: #16a34a; font-weight: 700;">Completed</span>
+                    }
+                    else if (r.WfStatus == "Rejected")
+                    {
+                        <span style="color: #dc2626; font-weight: 700;">Rejected</span>
+                    }
+                    else if (r.WfStatus == "HR Task Pending")
+                    {
+                        <span style="color: #0d9488; font-weight: 700;">HR Task Pending</span>
+                    }
+                    else
+                    {
+                        <span style="color: #2563eb; font-weight: 700;">@r.WfStatus</span>
+                    }
+                </span>
+            </div>
+        </div>
+
+        <!-- Horizontal Workflow Stage Pipeline -->
+        <div class="py-4 px-2" style="overflow-x: auto;">
+            <div class="d-flex align-items-start justify-content-around text-center position-relative" style="min-width: @(Math.Max(nodes.Count, 3) * 185)px; padding-top: 10px;">
+                @for (int i = 0; i < nodes.Count; i++)
+                {
+                    var ev = nodes[i];
+                    var isLast = (i == nodes.Count - 1);
+
+                    <div class="stage-node d-flex flex-column align-items-center position-relative" style="flex: 1; z-index: 2;">
+                        @if (!isLast)
+                        {
+                            <div style="position: absolute; top: 153px; left: 50%; width: 100%; height: 3px; background-color: @(ev.IsCompleted ? "#22c55e" : "#cbd5e1"); z-index: 1;"></div>
+                        }
+
+                        <!-- 1. Person Silhouette Icon -->
+                        <div class="mb-2" style="width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; z-index: 3; background: #fff;">
+                            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+
+                        <!-- 2. Owner Name & Role -->
+                        <div style="min-height: 48px; margin-bottom: 20px; z-index: 3; background: #fff; padding: 0 8px;">
+                            <div class="font-weight-bold text-dark" style="font-size: 1rem; line-height: 1.25; color: #0f172a;">
+                                @(string.IsNullOrEmpty(ev.EmployeeName) ? "Approver" : ev.EmployeeName)
+                            </div>
+                            <div class="text-muted" style="font-size: 0.82rem; line-height: 1.2; color: #64748b; margin-top: 3px;">
+                                @ev.RoleName
+                            </div>
+                        </div>
+
+                        <!-- 3. Stage Status Badge Circle -->
+                        <div class="mb-2" style="z-index: 3; background: #fff; padding: 4px; border-radius: 50%;">
+                            @if (ev.IsCompleted)
+                            {
+                                <div style="width: 54px; height: 54px; border-radius: 50%; background: #22c55e; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(34, 197, 94, 0.35);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                </div>
+                            }
+                            else if (ev.IsRejected)
+                            {
+                                <div style="width: 54px; height: 54px; border-radius: 50%; background: #ef4444; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </div>
+                            }
+                            else if (ev.IsCurrent)
+                            {
+                                <div style="width: 54px; height: 54px; border-radius: 50%; background: #3b82f6; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.35);">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="width: 54px; height: 54px; border-radius: 50%; background: #e2e8f0; border: 2px dashed #94a3b8; display: flex; align-items: center; justify-content: center;">
+                                    <div style="width: 14px; height: 14px; border-radius: 50%; background: #94a3b8;"></div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- 4. Status Text & Timestamp Below -->
+                        <div style="margin-top: 6px; padding: 0 6px;">
+                            <div class="font-weight-bold" style="font-size: 1.05rem; color: @(ev.IsCompleted ? "#15803d" : (ev.IsRejected ? "#b91c1c" : (ev.IsCurrent ? "#1d4ed8" : "#64748b")));">
+                                @ev.Status
+                            </div>
+                            @if (!string.IsNullOrEmpty(ev.ActionDate))
+                            {
+                                <div class="text-muted" style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+                                    @ev.ActionDate
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(ev.Comments))
+                            {
+                                <div class="text-secondary font-italic mt-1" style="font-size: 0.75rem; max-width: 175px;">
+                                    "@ev.Comments"
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Admin Workflow Actions Section (Visible ONLY to Admin when request is pending at a stage) -->
+        @if (Model.IsAdmin && Model.CanAdminAct)
+        {
+            bool isWorkTaskStage = string.Equals(r.WfStatus, "HR Task Pending", StringComparison.OrdinalIgnoreCase);
+            string pendingApprover = string.IsNullOrWhiteSpace(Model.CurrentApproverName) ? "Approver" : Model.CurrentApproverName;
+            string pendingStep = string.IsNullOrWhiteSpace(r.CurrentStepName) ? $"Step {r.CurrentStepNo}" : r.CurrentStepName;
+
+            <div class="d-none" id="hrlTimelineCsrf">@Html.AntiForgeryToken()</div>
+
+            <div class="mt-4 p-3 rounded" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 1.5px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                <div class="d-flex flex-wrap align-items-center justify-content-between">
+                    <div class="d-flex align-items-center mb-2 mb-lg-0">
+                        <div class="mr-3" style="width: 44px; height: 44px; border-radius: 50%; background: #ede9fe; display: flex; align-items: center; justify-content: center; color: #6d28d9; flex-shrink: 0; box-shadow: 0 2px 6px rgba(109,40,217,0.15);">
+                            <i class="fas fa-user-shield fa-lg"></i>
+                        </div>
+                        <div>
+                            <div class="font-weight-bold" style="font-size: 0.98rem; color: #0f172a;">
+                                Administrator Action &bull; Pending with <span style="color: #1d4ed8; font-weight: 700;">@pendingApprover</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.82rem; color: #64748b; margin-top: 2px;">
+                                Current Stage: <strong class="text-dark">@pendingStep</strong> &bull; You can take action on behalf of this approver or send an email alert.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                        <button type="button" class="btn btn-sm" id="btnHrlAdminReminder"
+                                onclick="sendHrlAdminReminder(@r.RequestId, '@(pendingApprover.Replace("'", "\\'"))')"
+                                style="background: #ffffff; border: 1.5px solid #3b82f6; color: #1d4ed8; font-weight: 600; padding: 6px 14px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);"
+                                onmouseover="this.style.backgroundColor='#eff6ff';" onmouseout="this.style.backgroundColor='#ffffff';">
+                            <i class="fas fa-bell"></i> Send Email Alert
+                        </button>
+                        @if (!isWorkTaskStage)
+                        {
+                            <button type="button" class="btn btn-sm btn-danger" id="btnHrlAdminReject"
+                                    onclick="openHrlAdminActionModal('reject', @r.RequestId, '@(pendingApprover.Replace("'", "\\'"))', '@(pendingStep.Replace("'", "\\'"))', false)"
+                                    style="background: #dc2626; border: none; color: #ffffff; font-weight: 600; padding: 6px 14px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(220,38,38,0.25);"
+                                    onmouseover="this.style.backgroundColor='#b91c1c';" onmouseout="this.style.backgroundColor='#dc2626';">
+                                <i class="fas fa-times-circle"></i> Reject on Behalf
+                            </button>
+                        }
+                        <button type="button" class="btn btn-sm btn-success" id="btnHrlAdminApprove"
+                                onclick="openHrlAdminActionModal('approve', @r.RequestId, '@(pendingApprover.Replace("'", "\\'"))', '@(pendingStep.Replace("'", "\\'"))', @(isWorkTaskStage ? "true" : "false"))"
+                                style="background: #16a34a; border: none; color: #ffffff; font-weight: 600; padding: 6px 14px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(22,163,74,0.25);"
+                                onmouseover="this.style.backgroundColor='#15803d';" onmouseout="this.style.backgroundColor='#16a34a';">
+                            <i class="fas fa-check-circle"></i> @(isWorkTaskStage ? "Complete Task on Behalf" : "Approve on Behalf")
+                        </button>
+                    </div>
+                </div>
+                <div id="hrlAdminActionAlert" class="mt-2 d-none"></div>
+            </div>
+        }
+    </div>
+
+    <!-- Modal for Admin Approve / Reject on Behalf -->
+    <div class="modal fade" id="modalHrlAdminActionPrompt" tabindex="-1" role="dialog" aria-hidden="true" style="z-index: 1070;">
+        <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 520px;">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 15px 35px rgba(0,0,0,0.25);">
+                <div class="modal-header text-white py-3" id="hrlAdminModalHeader" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-shield-alt mr-2 fa-lg"></i>
+                        <h5 class="modal-title font-weight-bold mb-0 text-white" id="hrlAdminModalTitle" style="font-size: 1.05rem;">
+                            Confirm Action
+                        </h5>
+                    </div>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-4" style="background: #ffffff;">
+                    <div id="hrlAdminModalInfoBanner" class="p-3 rounded mb-3" style="font-size: 0.88rem; line-height: 1.45;"></div>
+                    <div class="form-group mb-2">
+                        <label for="hrlAdminActionRemarks" class="font-weight-bold text-dark" style="font-size: 0.88rem;">
+                            Optional Remarks / Reason:
+                        </label>
+                        <textarea id="hrlAdminActionRemarks" class="form-control" rows="3" placeholder="Enter any additional remarks (optional)..." style="font-size: 0.88rem; border-radius: 8px;"></textarea>
+                    </div>
+                    <div class="small text-muted mt-2" id="hrlAdminModalAuditNote" style="font-size: 0.8rem;"></div>
+                    <div id="hrlAdminModalAlertArea" class="mt-2 d-none"></div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal" style="border-radius: 6px; padding: 6px 16px;">Cancel</button>
+                    <button type="button" class="btn btn-sm text-white" id="btnHrlAdminModalSubmit" style="border-radius: 6px; padding: 6px 18px; font-weight: 600;">
+                        Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var currentHrlAdminAction = {
+            type: '',
+            requestId: 0,
+            approverName: '',
+            stepName: '',
+            isWorkTask: false
+        };
+
+        function getHrlCsrfToken() {
+            return $('#hrlTimelineCsrf input[name="__RequestVerificationToken"]').val()
+                || $('input[name="__RequestVerificationToken"]').first().val()
+                || '';
+        }
+
+        function openHrlAdminActionModal(actionType, requestId, approverName, stepName, isWorkTask) {
+            currentHrlAdminAction = {
+                type: actionType,
+                requestId: requestId,
+                approverName: approverName,
+                stepName: stepName,
+                isWorkTask: !!isWorkTask
+            };
+
+            if ($("#modalHrlAdminActionPrompt").parent()[0] !== document.body) {
+                $("#modalHrlAdminActionPrompt").appendTo("body");
+            }
+
+            $("#hrlAdminActionRemarks").val("");
+            $("#hrlAdminModalAlertArea").addClass("d-none").empty();
+            $("#btnHrlAdminModalSubmit").prop("disabled", false);
+
+            if (actionType === 'approve') {
+                var verb = isWorkTask ? 'complete work task' : 'approve';
+                var auditPrefix = isWorkTask ? 'System has completed task Behalf of ' : 'System has approved Behalf of ';
+                $("#hrlAdminModalHeader").css("background", "linear-gradient(135deg, #15803d, #16a34a)");
+                $("#hrlAdminModalTitle").html('<i class="fas fa-check-circle mr-2"></i> ' + (isWorkTask ? 'Complete Task' : 'Approve') + ' on Behalf of ' + approverName);
+                $("#hrlAdminModalInfoBanner")
+                    .css({ "background-color": "#f0fdf4", "border": "1px solid #bbf7d0", "color": "#166534" })
+                    .html('<strong>Confirmation:</strong> Are you sure you want to ' + verb + ' this HR Letter request on behalf of <strong>' + approverName + '</strong> (' + stepName + ')?');
+                $("#hrlAdminModalAuditNote").html('<i class="fas fa-info-circle mr-1 text-primary"></i> Timeline comment will be recorded as: <code>' + auditPrefix + approverName + '</code>');
+                $("#btnHrlAdminModalSubmit")
+                    .css({ "background-color": "#16a34a", "border-color": "#16a34a" })
+                    .html('<i class="fas fa-check mr-1"></i> ' + (isWorkTask ? 'Confirm Completion' : 'Confirm Approval'));
+            } else {
+                $("#hrlAdminModalHeader").css("background", "linear-gradient(135deg, #b91c1c, #dc2626)");
+                $("#hrlAdminModalTitle").html('<i class="fas fa-times-circle mr-2"></i> Reject on Behalf of ' + approverName);
+                $("#hrlAdminModalInfoBanner")
+                    .css({ "background-color": "#fef2f2", "border": "1px solid #fecaca", "color": "#991b1b" })
+                    .html('<strong>Warning:</strong> Are you sure you want to reject this HR Letter request on behalf of <strong>' + approverName + '</strong> (' + stepName + ')?');
+                $("#hrlAdminModalAuditNote").html('<i class="fas fa-info-circle mr-1 text-danger"></i> Timeline comment will be recorded as: <code>System has rejected Behalf of ' + approverName + '</code>');
+                $("#btnHrlAdminModalSubmit")
+                    .css({ "background-color": "#dc2626", "border-color": "#dc2626" })
+                    .html('<i class="fas fa-times mr-1"></i> Confirm Rejection');
+            }
+
+            $("#modalHrlAdminActionPrompt").modal("show");
+        }
+
+        $(document).off('click', '#btnHrlAdminModalSubmit').on('click', '#btnHrlAdminModalSubmit', function () {
+            var remarks = $("#hrlAdminActionRemarks").val();
+            var $btn = $(this);
+            $btn.prop("disabled", true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Processing...');
+
+            var targetUrl = currentHrlAdminAction.type === 'approve'
+                ? '@Url.Action("AdminApproveBehalf", "HRLetter", new { area = "HRLetters" })'
+                : '@Url.Action("AdminRejectBehalf", "HRLetter", new { area = "HRLetters" })';
+
+            $.ajax({
+                url: targetUrl,
+                type: 'POST',
+                contentType: 'application/json',
+                headers: { "RequestVerificationToken": getHrlCsrfToken() },
+                data: JSON.stringify({
+                    requestId: currentHrlAdminAction.requestId,
+                    approverName: currentHrlAdminAction.approverName,
+                    remarks: remarks
+                }),
+                success: function (res) {
+                    if (res.success) {
+                        window.__hrlTimelineChanged = true;
+                        $("#hrlAdminModalAlertArea").removeClass("d-none")
+                            .html('<div class="alert alert-success py-2 px-3 mb-0"><i class="fas fa-check-circle mr-1"></i> ' + (res.message || 'Action completed successfully.') + '</div>');
+                        setTimeout(function () {
+                            $("#modalHrlAdminActionPrompt").modal("hide");
+                            if (typeof openLetterTimeline === 'function') {
+                                openLetterTimeline(currentHrlAdminAction.requestId);
+                            } else {
+                                window.location.reload();
+                            }
+                        }, 900);
+                    } else {
+                        $btn.prop("disabled", false).html('Confirm');
+                        $("#hrlAdminModalAlertArea").removeClass("d-none")
+                            .html('<div class="alert alert-danger py-2 px-3 mb-0"><i class="fas fa-exclamation-triangle mr-1"></i> ' + (res.message || 'Error occurred.') + '</div>');
+                    }
+                },
+                error: function (xhr, status, err) {
+                    $btn.prop("disabled", false).html('Confirm');
+                    var errMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : (err || 'Server error occurred.');
+                    $("#hrlAdminModalAlertArea").removeClass("d-none")
+                        .html('<div class="alert alert-danger py-2 px-3 mb-0"><i class="fas fa-exclamation-triangle mr-1"></i> ' + errMsg + '</div>');
+                }
+            });
+        });
+
+        function sendHrlAdminReminder(requestId, approverName) {
+            if (!confirm("Are you sure you want to send an email alert to " + approverName + " for this pending HR Letter stage?")) {
+                return;
+            }
+
+            var $btn = $("#btnHrlAdminReminder");
+            var origHtml = $btn.html();
+            $btn.prop("disabled", true).html('<i class="fas fa-spinner fa-spin"></i> Sending...');
+
+            $.ajax({
+                url: '@Url.Action("SendApproverReminder", "HRLetter", new { area = "HRLetters" })',
+                type: 'POST',
+                contentType: 'application/json',
+                headers: { "RequestVerificationToken": getHrlCsrfToken() },
+                data: JSON.stringify({ requestId: requestId }),
+                success: function (res) {
+                    $btn.prop("disabled", false).html(origHtml);
+                    if (res.success) {
+                        $("#hrlAdminActionAlert").removeClass("d-none")
+                            .html('<div class="alert alert-success py-2 px-3 mb-0" style="font-size:0.85rem;"><i class="fas fa-check-circle mr-1"></i> ' + (res.message || 'Reminder email sent successfully.') + '</div>');
+                        setTimeout(function () {
+                            $("#hrlAdminActionAlert").fadeOut(600, function () { $(this).empty().addClass("d-none").show(); });
+                        }, 4500);
+                    } else {
+                        $("#hrlAdminActionAlert").removeClass("d-none")
+                            .html('<div class="alert alert-danger py-2 px-3 mb-0" style="font-size:0.85rem;"><i class="fas fa-exclamation-triangle mr-1"></i> ' + (res.message || 'Failed to send reminder email.') + '</div>');
+                    }
+                },
+                error: function (xhr, status, err) {
+                    $btn.prop("disabled", false).html(origHtml);
+                    var errMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : (err || 'Server communication error.');
+                    $("#hrlAdminActionAlert").removeClass("d-none")
+                        .html('<div class="alert alert-danger py-2 px-3 mb-0" style="font-size:0.85rem;"><i class="fas fa-exclamation-triangle mr-1"></i> ' + errMsg + '</div>');
+                }
+            });
+        }
+    </script>
+}

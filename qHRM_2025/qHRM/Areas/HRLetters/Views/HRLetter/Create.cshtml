@@ -1,0 +1,671 @@
+@model qHRM.Areas.HRLetters.ViewModels.HRLetterRequestViewModel
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Request HR Letter";
+}
+
+<style>
+    :root {
+        --org-primary: #540033;
+        --org-primary-light: #fdf2f8;
+        --org-primary-border: #fbcfe8;
+        --clr-border: rgba(2,6,23,0.06);
+        --clr-text: #0f172a;
+        --clr-muted: #475569;
+        --shadow-sm: 0 1px 6px rgba(2,6,23,0.04);
+    }
+    .org-hero-card {
+        background: #ffffff;
+        border-radius: 12px;
+        border: 1px solid var(--clr-border);
+        padding: 0.75rem 1.25rem;
+        margin-bottom: 1rem;
+        box-shadow: var(--shadow-sm);
+        position: relative;
+        overflow: hidden;
+    }
+    .org-hero-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 4px; height: 100%;
+        background: linear-gradient(180deg, #540033 0%, #830050 100%);
+    }
+    .org-icon-badge {
+        width: 38px; height: 38px; border-radius: 8px;
+        background: linear-gradient(135deg, #540033 0%, #750047 100%);
+        color: #ffffff; display: flex; align-items: center; justify-content: center;
+        font-size: 1.05rem; box-shadow: 0 2px 8px rgba(84, 0, 51, 0.2); flex-shrink: 0;
+    }
+    .org-title {
+        font-size: 1.2rem !important; font-weight: 700 !important;
+        color: #0f172a !important; letter-spacing: -0.01em; line-height: 1.2; margin: 0;
+    }
+    .org-category-pill {
+        background-color: var(--org-primary-light); color: var(--org-primary);
+        font-weight: 700; font-size: 0.65rem; letter-spacing: 0.05em;
+        padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--org-primary-border);
+    }
+    .org-breadcrumb { font-size: 0.75rem; color: var(--clr-muted); margin-top: 0.15rem; line-height: 1.2; }
+    .org-breadcrumb a { color: var(--clr-muted); text-decoration: none; }
+    .org-breadcrumb a:hover { color: var(--org-primary); }
+    .hrl-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .hrl-section-title {
+        color: #540033;
+        font-weight: 700;
+        font-size: 0.95rem;
+        border-bottom: 2px solid rgba(84, 0, 51, 0.15);
+        padding-bottom: 6px;
+        margin-bottom: 14px;
+    }
+    .emp-info-box {
+        background: #fdf2f8;
+        border: 1px solid #fbcfe8;
+        border-radius: 8px;
+        padding: 12px 16px;
+    }
+    .emp-info-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #6b7280;
+        margin-bottom: 2px;
+    }
+    .emp-info-val {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .cat-pill-btn {
+        border: 1.5px solid #cbd5e1;
+        background: #fff;
+        color: #334155;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        text-align: left;
+    }
+    .cat-pill-btn:hover { border-color: #540033; background: #fdf2f8; }
+    .cat-pill-btn.active {
+        border-color: #540033;
+        background: #540033;
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(84,0,51,0.22);
+    }
+    .sys-readonly-field,
+    .sys-readonly-field:focus {
+        background-color: #f1f5f9 !important;
+        color: #334155 !important;
+        border-color: #cbd5e1 !important;
+        cursor: not-allowed;
+        box-shadow: none !important;
+        -moz-appearance: textfield;
+    }
+    .sys-readonly-field::-webkit-outer-spin-button,
+    .sys-readonly-field::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .wf-preview-banner {
+        background: #f8fafc;
+        border-left: 4px solid #540033;
+        border-radius: 6px;
+        padding: 10px 14px;
+        font-size: 0.82rem;
+    }
+    .btn-maroon {
+        background: linear-gradient(135deg, #540033 0%, #760c4b 100%);
+        color: #fff !important;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+    .btn-maroon:hover { background: #3d0025; }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="org-hero-card">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center" style="gap: 0.75rem;">
+            <div class="d-flex align-items-center">
+                <div class="org-icon-badge mr-3">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                        <h1 class="org-title">New HR Letter Request</h1>
+                        <span class="badge org-category-pill">HR LETTERS</span>
+                    </div>
+                    <div class="org-breadcrumb">
+                        <a href="/HRLetters/HRLetter/Index">HR Letters</a> / <span class="text-dark font-weight-medium">New Request</span>
+                        <span class="text-muted mx-1">&bull;</span>
+                        <span class="text-muted">Submit a request for Salary Certificate, Employment Certificate, NOC, or Experience Letter</span>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <a asp-area="HRLetters" asp-controller="HRLetter" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i>Back to My Requests
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <form asp-area="HRLetters" asp-controller="HRLetter" asp-action="Submit" method="post" id="hrLetterForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="EmpSysId" id="hdnEmpSysId" />
+        <input type="hidden" asp-for="LetterCategory" id="hdnLetterCategory" />
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @Html.ValidationSummary(false, "Please correct the following errors:")
+            </div>
+        }
+
+        <!-- 1. Employee Details (Auto-fetched from qHRM) -->
+        <div class="hrl-card p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="hrl-section-title mb-0 border-0 pb-0">
+                    <i class="fas fa-id-card mr-1"></i>Employee Information (Auto-Fetched)
+                </div>
+                @if (Model.CanSelectEmployee && ViewBag.Employees != null)
+                {
+                    <div style="min-width: 280px;">
+                        <select id="drpSelectEmployee" class="form-control form-control-sm">
+                            @foreach (var e in ViewBag.Employees)
+                            {
+                                <option value="@e.EmpSysId" selected="@(e.EmpSysId == Model.EmpSysId ? "selected" : null)">@e.Name</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </div>
+
+            <div class="emp-info-box">
+                <div class="row">
+                    <div class="col-6 col-md-3 mb-2">
+                        <div class="emp-info-label">Employee Name</div>
+                        <div class="emp-info-val" id="lblEmpName">@Model.EmployeeName (@Model.EmpId)</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-2">
+                        <div class="emp-info-label">Department</div>
+                        <div class="emp-info-val" id="lblDept">@(string.IsNullOrWhiteSpace(Model.Department) ? "—" : Model.Department)</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-2">
+                        <div class="emp-info-label">Reporting Manager</div>
+                        <div class="emp-info-val" id="lblRptMgr">@(string.IsNullOrWhiteSpace(Model.ReportingManager) ? "—" : Model.ReportingManager)</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-2">
+                        <div class="emp-info-label">Designation</div>
+                        <div class="emp-info-val" id="lblDesig">@(string.IsNullOrWhiteSpace(Model.Designation) ? "—" : Model.Designation)</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-1">
+                        <div class="emp-info-label">Date of Join</div>
+                        <div class="emp-info-val" id="lblDoj">@Model.DateOfJoin</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-1">
+                        <div class="emp-info-label">Work Type</div>
+                        <div class="emp-info-val" id="lblWorkType">@(string.IsNullOrWhiteSpace(Model.WorkType) ? "—" : Model.WorkType)</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-1">
+                        <div class="emp-info-label">Seating Location</div>
+                        <div class="emp-info-val" id="lblSeating">@(string.IsNullOrWhiteSpace(Model.SeatingLocation) ? "—" : Model.SeatingLocation)</div>
+                    </div>
+                    <div class="col-6 col-md-3 mb-1">
+                        <div class="emp-info-label">QID Number</div>
+                        <div class="emp-info-val" id="lblQid">@(string.IsNullOrWhiteSpace(Model.QID) ? "—" : Model.QID)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Letter Category Selector -->
+        <div class="hrl-card p-3 mb-3">
+            <div class="hrl-section-title">
+                <i class="fas fa-layer-group mr-1"></i>1. Select Letter Type
+            </div>
+            <div class="row">
+                <div class="col-6 col-md-4 mb-2">
+                    <button type="button" class="btn-block cat-pill-btn" data-cat="Salary Certificate">
+                        <i class="fas fa-money-check-alt mr-2"></i>Salary Certificate
+                    </button>
+                </div>
+                <div class="col-6 col-md-4 mb-2">
+                    <button type="button" class="btn-block cat-pill-btn" data-cat="Employment Certificate">
+                        <i class="fas fa-briefcase mr-2"></i>Employment Certificate
+                    </button>
+                </div>
+                <div class="col-6 col-md-4 mb-2">
+                    <button type="button" class="btn-block cat-pill-btn" data-cat="No Objection Certificate">
+                        <i class="fas fa-stamp mr-2"></i>No Objection Certificate
+                    </button>
+                </div>
+                <div class="col-6 col-md-3 mb-2 d-none">
+                    <button type="button" class="btn-block cat-pill-btn" data-cat="Experience Letter">
+                        <i class="fas fa-award mr-2"></i>Experience Letter
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Dynamic Letter Details Form -->
+        <div class="hrl-card p-3 mb-3">
+            <div class="hrl-section-title">
+                <i class="fas fa-edit mr-1"></i>2. Letter Request Details
+            </div>
+
+            <!-- SECTION A: SALARY CERTIFICATE -->
+            <div id="secSalaryCert">
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Certificate Sub-Type <span class="text-danger">*</span></label>
+                        <select asp-for="SalaryCertSubType" id="drpSalarySubType" class="form-control">
+                            <option value="BankLoan">1. Salary Certificate for Bank - Bank Loans</option>
+                            <option value="BankGeneric">2. Salary Certificate for Bank - Generic Purpose</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Purpose <span class="text-danger">*</span></label>
+                        <select id="drpSalaryPurpose" class="form-control">
+                            <option value="">-- Select Purpose --</option>
+                            <option value="Personal Loan">Personal Loan</option>
+                            <option value="Loan Top-up">Loan Top-up</option>
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="Credit Card - Limit Increase">Credit Card - Limit Increase</option>
+                            <option value="Vehicle Loan">Vehicle Loan</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <input type="text" id="txtSalaryPurposeGeneric" class="form-control" style="display:none;" placeholder="Enter the purpose (mandatory)..." />
+                        <small id="lblSalaryPurposeHint" class="text-danger" style="display:none;">Please enter the Purpose.</small>
+                    </div>
+                </div>
+
+                <div class="form-group" id="grpSalaryPurposeOther" style="display:none;">
+                    <label class="font-weight-bold">Specify Purpose <span class="text-danger">*</span></label>
+                    <input type="text" id="txtSalaryPurposeOther" class="form-control" placeholder="Please specify the exact purpose..." />
+                </div>
+
+                <!-- Appears upon selection of purpose -->
+                <div id="secSalaryBankFields" style="display:none;">
+                    <hr />
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-bold">Bank Name / Addressee <span class="text-danger">*</span></label>
+                            <input asp-for="BankName" id="txtBankName" class="form-control" placeholder="Enter Bank Name / Addressee" />
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-bold">Bank Address <span class="text-muted">(Optional)</span></label>
+                            <input asp-for="BankAddress" class="form-control" placeholder="Branch / P.O. Box / Address" />
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Account Number <span class="text-danger">*</span> <i class="fas fa-lock text-muted ml-1" title="System generated from HR records" style="font-size:0.75rem;"></i></label>
+                            <input asp-for="AccountNumber" id="txtAccountNumber" class="form-control sys-readonly-field" placeholder="System generated" readonly />
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Current Salary in QAR <span class="text-danger">*</span> <i class="fas fa-lock text-muted ml-1" title="System generated from HR records" style="font-size:0.75rem;"></i></label>
+                            <input asp-for="CurrentSalary" id="txtCurrentSalary" type="number" step="0.01" class="form-control sys-readonly-field" readonly />
+                        </div>
+                        <div class="col-md-4 form-group bank-loan-only">
+                            <label class="font-weight-bold">Loan / Credit Card Amount in QAR <span class="text-muted">(Optional)</span></label>
+                            <input asp-for="LoanAmount" type="number" step="0.01" class="form-control" placeholder="e.g. 50000" />
+                        </div>
+                        <div class="col-md-6 form-group bank-loan-only">
+                            <label class="font-weight-bold">Current Loan Balance in QAR <span class="text-muted">(Optional)</span></label>
+                            <input asp-for="CurrentLoanBalance" type="number" step="0.01" class="form-control" placeholder="If any" />
+                        </div>
+                        <div class="col-md-6 form-group bank-loan-only">
+                            <label class="font-weight-bold">Settlement Period / Settlement Date <span class="text-muted">(Optional)</span></label>
+                            <input asp-for="SettlementInfo" class="form-control" placeholder="e.g. 36 Months / 31-Dec-2029 (If any)" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION B: EMPLOYMENT CERTIFICATE (Matches reference screenshots) -->
+            <div id="secEmpCert" style="display:none;">
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Type/Purpose <span class="text-danger">*</span></label>
+                        <select id="drpEmpPurpose" class="form-control">
+                            <option value="">-- Select Type/Purpose --</option>
+                            <option value="General">General</option>
+                            <option value="Visa Purpose">Visa Purpose</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Addressee <span class="text-danger">*</span></label>
+                        <input type="text" id="txtEmpAddressee" class="form-control" placeholder="Please enter the Addressee" />
+                        <small id="lblEmpAddresseeHint" class="text-danger" style="display:none;">Please enter the Addressee for this purpose.</small>
+                    </div>
+                </div>
+
+                <div class="form-group" id="grpEmpPurposeOther" style="display:none;">
+                    <label class="font-weight-bold">Specify Purpose <span class="text-danger">*</span></label>
+                    <input type="text" id="txtEmpPurposeOther" class="form-control" placeholder="Specify the purpose of this employment certificate..." />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Monthly Gross Salary in QAR <i class="fas fa-lock text-muted ml-1" title="System generated from HR records" style="font-size:0.75rem;"></i></label>
+                        <input type="number" step="0.01" id="txtEmpSalary" class="form-control sys-readonly-field" value="@Model.CurrentSalary" readonly />
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Do you require the POLO-OWWA Document? <small class="text-muted">(Applicable only for Filipino Nationals)</small></label>
+                        <select id="drpPoloOwwa" class="form-control">
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Visa-Specific Fields -->
+                <div id="secVisaFields" style="display:none;">
+                    <hr />
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Destination Country / Embassy <span class="text-danger">*</span></label>
+                            <input asp-for="VisaCountry" id="txtVisaCountry" class="form-control" placeholder="e.g. France / United Kingdom / Schengen" />
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Visa Type <span class="text-danger">*</span></label>
+                            <input asp-for="VisaType" id="txtVisaType" class="form-control" placeholder="e.g. Schengen Visa / Tourist Visa / Business Visa" />
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Signature / Approval Flow <span class="text-danger">*</span></label>
+                            <select asp-for="SignatureFlow" id="drpSignatureFlow" class="form-control">
+                                <option value="HR_SIGNATURE">Approval Flow I : Letters with HR Signature</option>
+                                <option value="AUTH_SIGNATORY">Approval Workflow II : Letters with Authorized Signatory</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION C: NO OBJECTION CERTIFICATE (NOC) -->
+            <div id="secNoc" style="display:none;">
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Addressee <span class="text-danger">*</span></label>
+                        <input type="text" id="txtNocAddressee" class="form-control" placeholder="e.g. The Embassy of ... / Traffic Department / To Whom It May Concern" />
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">NOC Type / Purpose <span class="text-danger">*</span></label>
+                        <select asp-for="NocType" id="drpNocType" class="form-control">
+                            <option value="">-- Select NOC Purpose --</option>
+                            <option value="Travel / Tourist Visa">Travel / Tourist Visa</option>
+                            <option value="Family Residence / Visit Visa">Family Residence / Visit Visa</option>
+                            <option value="Qatar Driving License">Qatar Driving License</option>
+                            <option value="Higher Studies / Professional Exam">Higher Studies / Professional Exam</option>
+                            <option value="Bank / Financial Purpose">Bank / Financial Purpose</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Travel / Effective From Date <span class="text-muted">(Optional)</span></label>
+                        <input asp-for="TravelFromDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Travel / Effective To Date <span class="text-muted">(Optional)</span></label>
+                        <input asp-for="TravelToDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-12 form-group">
+                        <label class="font-weight-bold">Purpose Details / Remarks</label>
+                        <input type="text" id="txtNocDetails" class="form-control" placeholder="Provide brief details for the NOC..." />
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION D: EXPERIENCE LETTER -->
+            <div id="secExpLetter" style="display:none;">
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Addressee</label>
+                        <input type="text" id="txtExpAddressee" class="form-control" value="TO WHOM IT MAY CONCERN" />
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label class="font-weight-bold">Last Working Day / As-of Date</label>
+                        <input asp-for="LastWorkingDay" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-12 form-group">
+                        <label class="font-weight-bold">Additional Notes / Specific Achievements to Mention <span class="text-muted">(Optional)</span></label>
+                        <textarea asp-for="AdditionalNotes" rows="3" class="form-control" placeholder="Optional remarks for HR..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden unified bindings submitted to server -->
+            <input type="hidden" asp-for="Purpose" id="hdnPurpose" />
+            <input type="hidden" asp-for="PurposeOther" id="hdnPurposeOther" />
+            <input type="hidden" asp-for="Addressee" id="hdnAddressee" />
+            <input type="hidden" asp-for="RequiresPoloOwwa" id="hdnPoloOwwa" />
+        </div>
+
+        <div class="d-flex justify-content-end" style="gap: 10px;">
+            <a asp-area="HRLetters" asp-controller="HRLetter" asp-action="Index" class="btn btn-secondary">Cancel</a>
+            <button type="submit" id="btnSubmitLetterRequest" class="btn btn-maroon px-4">
+                <i class="fas fa-paper-plane mr-1"></i>Submit Letter Request
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var currentCat = $('#hdnLetterCategory').val() || 'Salary Certificate';
+
+            function updateWorkflowBanner() {
+                var txt = '';
+                if (currentCat === 'Salary Certificate') {
+                    var sub = $('#drpSalarySubType').val();
+                    if (sub === 'BankLoan') {
+                        txt = 'Employee &rarr; HR Manager (Kaushalya Fonseka) &rarr; Reporting Manager &rarr; Head of Finance (Ashhar Zaeem) &rarr; CEO (Hasan Sayed) &rarr; Work Task: HR Assistant (Zahra Nazurudeen)';
+                    } else {
+                        txt = 'Employee &rarr; Reporting Manager &rarr; HR Manager (Kaushalya Fonseka) &rarr; Work Task: HR Assistant (Zahra Nazurudeen)';
+                    }
+                } else if (currentCat === 'Employment Certificate') {
+                    var empPurp = $('#drpEmpPurpose').val();
+                    var sigFlow = $('#drpSignatureFlow').val();
+                    var polo = $('#drpPoloOwwa').val() === 'true';
+                    if (empPurp === 'Visa Purpose' && !polo && sigFlow === 'AUTH_SIGNATORY') {
+                        txt = 'Employee &rarr; Reporting Manager &rarr; HR Manager (Kaushalya Fonseka) &rarr; CEO (Hasan Sayed) &rarr; Work Task: HR Assistant (Zahra Nazurudeen)';
+                    } else {
+                        txt = 'Employee &rarr; Reporting Manager &rarr; HR Manager (Kaushalya Fonseka) &rarr; Work Task: HR Assistant (Zahra Nazurudeen)';
+                    }
+                } else {
+                    txt = 'Employee &rarr; Reporting Manager &rarr; HR Manager (Kaushalya Fonseka) &rarr; Work Task: HR Assistant (Zahra Nazurudeen)';
+                }
+                $('#wfPreviewText').html(txt);
+            }
+
+            function selectCategory(cat) {
+                currentCat = cat;
+                $('#hdnLetterCategory').val(cat);
+                $('.cat-pill-btn').removeClass('active');
+                $('.cat-pill-btn[data-cat="' + cat + '"]').addClass('active');
+
+                $('#secSalaryCert, #secEmpCert, #secNoc, #secExpLetter').hide();
+                if (cat === 'Salary Certificate') {
+                    $('#secSalaryCert').show();
+                    updateSalarySubTypeUI();
+                    $('#txtVisaCountry, #txtVisaType').prop('required', false);
+                } else {
+                    $('#txtSalaryPurposeGeneric').prop('required', false);
+                    if (cat === 'Employment Certificate') {
+                        $('#secEmpCert').show();
+                        var isVisa = $('#drpEmpPurpose').val() === 'Visa Purpose';
+                        $('#txtVisaCountry, #txtVisaType').prop('required', isVisa);
+                    } else {
+                        $('#txtVisaCountry, #txtVisaType').prop('required', false);
+                        if (cat === 'No Objection Certificate') $('#secNoc').show();
+                        else if (cat === 'Experience Letter') $('#secExpLetter').show();
+                    }
+                }
+
+                updateWorkflowBanner();
+            }
+
+            $('.cat-pill-btn').on('click', function () {
+                selectCategory($(this).data('cat'));
+            });
+
+            // Salary Certificate toggles
+            function updateSalarySubTypeUI() {
+                var isLoan = $('#drpSalarySubType').val() === 'BankLoan';
+                $('.bank-loan-only').toggle(isLoan);
+                if (isLoan) {
+                    $('#drpSalaryPurpose').show();
+                    $('#txtSalaryPurposeGeneric').hide().prop('required', false);
+                    $('#lblSalaryPurposeHint').hide();
+                    var val = $('#drpSalaryPurpose').val();
+                    $('#grpSalaryPurposeOther').toggle(val === 'Other');
+                    $('#secSalaryBankFields').toggle(val !== '');
+                } else {
+                    $('#drpSalaryPurpose').hide();
+                    $('#grpSalaryPurposeOther').hide();
+                    $('#txtSalaryPurposeGeneric').show().prop('required', true);
+                    $('#secSalaryBankFields').show();
+                }
+                updateWorkflowBanner();
+            }
+
+            $('#drpSalarySubType').on('change', function () {
+                updateSalarySubTypeUI();
+            });
+
+            $('#drpSalaryPurpose').on('change', function () {
+                if ($('#drpSalarySubType').val() !== 'BankLoan') return;
+                var val = $(this).val();
+                $('#grpSalaryPurposeOther').toggle(val === 'Other');
+                $('#secSalaryBankFields').toggle(val !== '');
+            });
+
+            $('#txtSalaryPurposeGeneric').on('input', function () {
+                if ($(this).val().trim() !== '') {
+                    $('#lblSalaryPurposeHint').hide();
+                }
+            });
+
+            // Employment Certificate toggles
+            $('#drpEmpPurpose').on('change', function () {
+                var val = $(this).val();
+                var isVisa = val === 'Visa Purpose';
+                $('#grpEmpPurposeOther').toggle(val === 'Others');
+                $('#secVisaFields').toggle(isVisa);
+                $('#txtVisaCountry, #txtVisaType').prop('required', currentCat === 'Employment Certificate' && isVisa);
+                if (val === 'General' || val === 'Visa Purpose' || val === 'Others') {
+                    $('#txtEmpAddressee').val('').attr('placeholder', 'Please enter the Addressee').focus();
+                    $('#lblEmpAddresseeHint').show();
+                } else {
+                    $('#txtEmpAddressee').val('');
+                    $('#lblEmpAddresseeHint').hide();
+                }
+                updateWorkflowBanner();
+            });
+
+            $('#txtEmpAddressee').on('input', function () {
+                if ($(this).val().trim() !== '') {
+                    $('#lblEmpAddresseeHint').hide();
+                }
+            });
+
+            $('#drpPoloOwwa, #drpSignatureFlow').on('change', function () {
+                updateWorkflowBanner();
+            });
+
+            // HR Admin employee selector AJAX reload
+            $('#drpSelectEmployee').on('change', function () {
+                var id = $(this).val();
+                if (!id) return;
+                $.get('/HRLetters/HRLetter/GetEmployeeProfile?empSysId=' + id, function (d) {
+                    $('#hdnEmpSysId').val(d.empSysId);
+                    $('#lblEmpName').text(d.employeeName + ' (' + d.empId + ')');
+                    $('#lblDept').text(d.department || '—');
+                    $('#lblRptMgr').text(d.reportingManager || '—');
+                    $('#lblDesig').text(d.designation || '—');
+                    $('#lblDoj').text(d.dateOfJoin || '—');
+                    $('#lblWorkType').text(d.workType || '—');
+                    $('#lblSeating').text(d.seatingLocation || '—');
+                    $('#lblQid').text(d.qid || '—');
+                    $('#txtBankName').val(d.bankName || '');
+                    $('#txtAccountNumber').val(d.accountNumber || '');
+                    $('#txtCurrentSalary').val(d.currentSalary || '');
+                    $('#txtEmpSalary').val(d.currentSalary || '');
+                });
+            });
+
+            // Sync unified hidden fields before form submit
+            $('#hrLetterForm').on('submit', function () {
+                if (currentCat === 'Salary Certificate') {
+                    if ($('#drpSalarySubType').val() === 'BankGeneric') {
+                        var genericPurpose = ($('#txtSalaryPurposeGeneric').val() || '').trim();
+                        if (!genericPurpose) {
+                            $('#lblSalaryPurposeHint').show();
+                            $('#txtSalaryPurposeGeneric').focus();
+                            return false;
+                        }
+                        $('#hdnPurpose').val(genericPurpose);
+                        $('#hdnPurposeOther').val('');
+                    } else {
+                        $('#hdnPurpose').val($('#drpSalaryPurpose').val());
+                        $('#hdnPurposeOther').val($('#txtSalaryPurposeOther').val());
+                    }
+                    $('#hdnAddressee').val($('#txtBankName').val());
+                    $('#hdnPoloOwwa').val('false');
+                } else if (currentCat === 'Employment Certificate') {
+                    $('#hdnPurpose').val($('#drpEmpPurpose').val());
+                    $('#hdnPurposeOther').val($('#txtEmpPurposeOther').val());
+                    $('#hdnAddressee').val($('#txtEmpAddressee').val());
+                    $('#hdnPoloOwwa').val($('#drpPoloOwwa').val());
+                    $('#txtCurrentSalary').val($('#txtEmpSalary').val());
+                } else if (currentCat === 'No Objection Certificate') {
+                    $('#hdnPurpose').val($('#drpNocType').val());
+                    $('#hdnPurposeOther').val($('#txtNocDetails').val());
+                    $('#hdnAddressee').val($('#txtNocAddressee').val());
+                    $('#hdnPoloOwwa').val('false');
+                } else if (currentCat === 'Experience Letter') {
+                    $('#hdnPurpose').val('Experience Letter');
+                    $('#hdnPurposeOther').val('');
+                    $('#hdnAddressee').val($('#txtExpAddressee').val() || 'TO WHOM IT MAY CONCERN');
+                    $('#hdnPoloOwwa').val('false');
+                }
+
+                var $btn = $('#btnSubmitLetterRequest');
+                if ($btn.data('submitting')) {
+                    return false;
+                }
+                $btn.data('submitting', true)
+                    .prop('disabled', true)
+                    .html('<i class="fas fa-spinner fa-spin mr-1"></i>Submitting...');
+            });
+
+            // Initialize state
+            if (currentCat === 'Experience Letter') currentCat = 'Salary Certificate';
+            selectCategory(currentCat);
+            updateSalarySubTypeUI();
+            if ($('#hdnPurpose').val()) {
+                if (currentCat === 'Salary Certificate') {
+                    if ($('#drpSalarySubType').val() === 'BankGeneric') {
+                        $('#txtSalaryPurposeGeneric').val($('#hdnPurpose').val());
+                    } else {
+                        $('#drpSalaryPurpose').val($('#hdnPurpose').val()).trigger('change');
+                        $('#txtSalaryPurposeOther').val($('#hdnPurposeOther').val());
+                    }
+                } else if (currentCat === 'Employment Certificate') {
+                    $('#drpEmpPurpose').val($('#hdnPurpose').val()).trigger('change');
+                    $('#txtEmpAddressee').val($('#hdnAddressee').val());
+                    if ($('#hdnAddressee').val()) $('#lblEmpAddresseeHint').hide();
+                    $('#txtEmpPurposeOther').val($('#hdnPurposeOther').val());
+                }
+            }
+        })();
+    </script>
+}

@@ -200,6 +200,12 @@
                 string SLRY_APP = @HttpContextAccessor.HttpContext.Session.GetString("SLRY_APP");
                 string ENCSH_APP = @HttpContextAccessor.HttpContext.Session.GetString("ENCSH_APP");
 
+                //HR Letters//
+                string HRL_REQ = @HttpContextAccessor.HttpContext.Session.GetString("HRL_REQ");
+                string HRL_APP = @HttpContextAccessor.HttpContext.Session.GetString("HRL_APP");
+                string HRL_TPL = @HttpContextAccessor.HttpContext.Session.GetString("HRL_TPL");
+                bool hasHRLetterPrivs = (HRL_REQ != null || HRL_APP != null || HRL_TPL != null);
+
 
                 //Admin Privileges//
                 string SY_ADM = @HttpContextAccessor.HttpContext.Session.GetString("SY_ADM");
@@ -208,11 +214,12 @@
 
                 int userGrpId = @HttpContextAccessor.HttpContext.Session.GetInt32("userGrpId") ?? 0;
                 bool isAllowedAdminGrp = (userGrpId == 1 || userGrpId == 2 || userGrpId == 7);
+                bool canAccessAttnReg = (isAllowedAdminGrp || userGrpId == 3 || userGrpId == 6);
                 bool canAccessEmpSort = (userGrpId == 1 || userGrpId == 2 || EM_SRT_ORD != null);
 
                 // Module Privilege Section Aggregations
                 bool hasHRPrivs = (ORG_CHT != null || EM_GEN_INF != null);
-                bool hasAttnPrivs = ((ATN_REG != null && isAllowedAdminGrp) || ATN_EXP != null || ATN_REG_Q != null);
+                bool hasAttnPrivs = ((ATN_REG != null && canAccessAttnReg) || ATN_EXP != null || ATN_REG_Q != null);
                 bool hasWorkShiftPrivs = (WK_RST_EMP != null);
                 bool hasLeavePrivs = (LV_REG != null || LV_PEND_AP != null || (LV_APP_Q != null && isAllowedAdminGrp) || LV_WF_CFG != null || LV_WF_DLG != null);
                 bool hasPayrollPrivs = (STF_LN != null || SLRY_STRUC != null || PRJ_ALWNC != null || SLRY_EXCLD != null || AD_HOC_TYP != null || AD_HOC_TR != null || PR_INCTV != null || SLRY_PRC != null || SLRY_SHT != null || (ZH_CVT != null && isAllowedAdminGrp) || AIR_TKT != null || STF_LV_TKT != null || SLRY_APP != null || ENCSH_APP != null);
@@ -282,53 +289,6 @@
                     </li>
                 }
 
-                <!-- Nav Item - Attendance Collapse Menu -->
-                @if (hasAttnPrivs)
-                {
-                    <li class="nav-item">
-                        <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseAttn" aria-expanded="true" aria-controls="collapseAttn">
-                            <i class="fas fa-fw fa-table"></i>
-                            <span>Attendance</span>
-                        </a>
-                        <div id="collapseAttn" class="collapse" aria-labelledby="headingAttn" data-parent="#accordionSidebar">
-                            <div class="bg-white py-2 collapse-inner rounded">
-                                @if (ATN_REG != null && isAllowedAdminGrp)
-                                {
-                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAtndcSft" asp-action="Index">Attendance</a>
-                                }
-                                @if (ATN_REG_Q != null)
-                                {
-                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAtndcRegApprovalQueue" asp-action="Index">Regularization Approval Queue</a>
-                                }
-                                @if (ATN_EXP != null)
-                                {
-                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAttendExp" asp-action="Index">Attendance Regularization</a>
-                                }
-                            </div>
-                        </div>
-                    </li>
-                }
-
-                <!-- Nav Item - Work Shift & Rosters Collapse Menu -->
-                @if (hasWorkShiftPrivs)
-                {
-                    <li class="nav-item">
-                        <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseWkSft" aria-expanded="true" aria-controls="collapseWkSft">
-                            <i class="fas fa-fw fa-dice"></i>
-                            <span>Work Shift</span>
-                        </a>
-                        <div id="collapseWkSft" class="collapse" aria-labelledby="headingWkSft" data-parent="#accordionSidebar">
-                            <div class="bg-white py-2 collapse-inner rounded">
-
-                                @if (WK_RST_EMP != null)
-                                {
-                                    <a class="collapse-item" asp-area="WorkShift" asp-controller="HrEmpWkRoster" asp-action="Index">Employee Rosters</a>
-                                }
-                            </div>
-                        </div>
-                    </li>
-                }
-
                 <!-- Nav Item - Leave Collapse Menu -->
                 @if (hasLeavePrivs)
                 {
@@ -372,6 +332,53 @@
                                     <a class="collapse-item" asp-area="Leave" asp-controller="HrLvWfDelegation" asp-action="Index">
                                        Approval Delegation
                                     </a>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+
+                <!-- Nav Item - Attendance Collapse Menu -->
+                @if (hasAttnPrivs)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseAttn" aria-expanded="true" aria-controls="collapseAttn">
+                            <i class="fas fa-fw fa-table"></i>
+                            <span>Attendance</span>
+                        </a>
+                        <div id="collapseAttn" class="collapse" aria-labelledby="headingAttn" data-parent="#accordionSidebar">
+                            <div class="bg-white py-2 collapse-inner rounded">
+                                @if (ATN_REG != null && canAccessAttnReg)
+                                {
+                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAtndcSft" asp-action="Index">Attendance</a>
+                                }
+                                @if (ATN_REG_Q != null)
+                                {
+                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAtndcRegApprovalQueue" asp-action="Index">Regularization Approval Queue</a>
+                                }
+                                @if (ATN_EXP != null)
+                                {
+                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAttendExp" asp-action="Index">Attendance Regularization</a>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+
+                <!-- Nav Item - Work Shift & Rosters Collapse Menu -->
+                @if (hasWorkShiftPrivs)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseWkSft" aria-expanded="true" aria-controls="collapseWkSft">
+                            <i class="fas fa-fw fa-dice"></i>
+                            <span>Work Shift</span>
+                        </a>
+                        <div id="collapseWkSft" class="collapse" aria-labelledby="headingWkSft" data-parent="#accordionSidebar">
+                            <div class="bg-white py-2 collapse-inner rounded">
+
+                                @if (WK_RST_EMP != null)
+                                {
+                                    <a class="collapse-item" asp-area="WorkShift" asp-controller="HrEmpWkRoster" asp-action="Index">Employee Rosters</a>
                                 }
                             </div>
                         </div>
@@ -444,6 +451,35 @@
                                 @if (ZH_CVT != null && isAllowedAdminGrp)
                                 {
                                     <a class="collapse-item" asp-area="Payroll" asp-controller="HrPrZohoConvert" asp-action="Index">Convert Zoho File</a>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+
+                <!-- Nav Item - HR Letters Collapse Menu -->
+                @if (hasHRLetterPrivs)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseHRLetters" aria-expanded="true" aria-controls="collapseHRLetters">
+                            <i class="fas fa-fw fa-file-signature"></i>
+                            <span>HR Letters</span>
+                        </a>
+                        <div id="collapseHRLetters" class="collapse" aria-labelledby="headingHRLetters" data-parent="#accordionSidebar">
+                            <div class="bg-white py-2 collapse-inner rounded">
+                                <h6 class="collapse-header">HR Letters</h6>
+                                @if (HRL_REQ != null)
+                                {
+                                    <a class="collapse-item" asp-area="HRLetters" asp-controller="HRLetter" asp-action="Create">New Letter Request</a>
+                                    <a class="collapse-item" asp-area="HRLetters" asp-controller="HRLetter" asp-action="Index">My Letter Requests</a>
+                                }
+                                @if (HRL_APP != null)
+                                {
+                                    <a class="collapse-item" asp-area="HRLetters" asp-controller="HRLetter" asp-action="Pending">Pending Approvals</a>
+                                }
+                                @if (HRL_TPL != null)
+                                {
+                                    <a class="collapse-item" asp-area="HRLetters" asp-controller="HRLetterTemplate" asp-action="Index">Letter Templates</a>
                                 }
                             </div>
                         </div>
@@ -793,7 +829,7 @@
             <footer class="sticky-footer bg-gradient-secondary">
                 <div class="container my-auto">
                     <div class="copyright text-center my-auto">
-                        <span>Copyright &copy; Qatar Computer Services @DateTime.Now.Year</span>
+                        <span>qHRM &bull; &copy; @DateTime.Now.Year Qatar Computer Services</span>
                     </div>
                 </div>
             </footer>

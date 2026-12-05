@@ -834,14 +834,470 @@ body.modal-open {
 /* ============================================================
    RESPONSIVE TWEAKS
    ============================================================ */
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
+    /* Prevent horizontal page overflow on mobile */
+    html, body, #wrapper, #content-wrapper, #content {
+        overflow-x: hidden !important;
+        max-width: 100vw !important;
+    }
+
+    /* Compact outer spacing so dashboard cards get full usable width */
+    .inhouse-dashboard-wrapper,
+    .leave-dashboard-wrapper {
+        padding: 0.5rem 0.25rem 1.5rem 0.25rem !important;
+    }
+    .container-fluid {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
     .card {
         margin-bottom: 0.75rem !important;
+        max-width: 100% !important;
     }
-    .table thead th {
+    .card-header {
+        padding: 0.65rem !important;
+    }
+    .card-body {
+        padding: 0.65rem !important;
+    }
+    .card .card > .card-header,
+    .card .card > .card-body {
+        padding: 0.6rem !important;
+    }
+
+    /* Card headers & panel headers wrap cleanly */
+    .card-header.d-flex,
+    .dashboard-panel-header {
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+        padding: 0.65rem !important;
+    }
+    .card-header .d-flex.flex-wrap,
+    .card-header .d-flex.align-items-center.flex-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        gap: 6px !important;
+    }
+
+    /* Attendance & Cycle Review controls (#secAttendanceReview) - iOS Safari & narrow mobile safe */
+    #secAttendanceReview {
+        overflow: hidden !important;
+        max-width: 100% !important;
+    }
+    #secAttendanceReview .card-header,
+    #secAttendanceReview .card-header > div {
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+    #secAttendanceReview .attn-toolbar {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        gap: 8px !important;
+    }
+    /* Employee selector box: label on top, full-width dropdown below */
+    #secAttendanceReview .attn-emp-box {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-right: 0 !important;
+        gap: 4px !important;
+        padding: 0.45rem 0.5rem !important;
+        box-sizing: border-box !important;
+    }
+    #secAttendanceReview .attn-emp-label {
+        display: block !important;
+        text-align: left !important;
+        padding: 0 !important;
+        font-size: 0.74rem !important;
+    }
+    #secAttendanceReview #ddlAttnEmp,
+    #secAttendanceReview .attn-emp-box .select2-container {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        font-size: 0.82rem !important;
+    }
+    /* Cycle nav buttons: strict 3-column grid so buttons never overflow */
+    #secAttendanceReview .attn-cycle-group,
+    #secAttendanceReview .card-header .btn-group {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-right: 0 !important;
+    }
+    #secAttendanceReview .btn-cycle-nav,
+    #secAttendanceReview .btn-cycle-current {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 0.35rem 0.2rem !important;
+        font-size: 0.68rem !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        text-align: center !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    /* Date range box: strict 2-column grid (Label | Date Input) + full-width Apply row */
+    #secAttendanceReview .attn-date-box {
+        display: grid !important;
+        grid-template-columns: 44px minmax(0, 1fr) !important;
+        align-items: center !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-right: 0 !important;
+        gap: 6px !important;
+        padding: 0.5rem !important;
+        box-sizing: border-box !important;
+    }
+    #secAttendanceReview .attn-date-lbl {
+        padding: 0 !important;
+        font-size: 0.75rem !important;
+        white-space: nowrap !important;
+    }
+    #secAttendanceReview #attnFromDate,
+    #secAttendanceReview #attnToDate {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        font-size: 0.8rem !important;
+        padding: 0.3rem 0.5rem !important;
+        height: auto !important;
+    }
+    #secAttendanceReview .attn-apply-btn {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        margin: 2px 0 0 0 !important;
+        padding: 0.42rem 0.75rem !important;
+        font-size: 0.8rem !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+    }
+    #secAttendanceReview .attn-reg-btn,
+    #secAttendanceReview .card-header .btn-brand-maroon-sm {
+        display: flex !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        justify-content: center !important;
+        align-items: center !important;
+        text-align: center !important;
+        padding: 0.48rem 0.75rem !important;
+        font-size: 0.8rem !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Attendance KPI 2x2 mini cards */
+    #attnKpiRow .stat-kpi-card {
+        padding: 0.55rem 0.65rem !important;
+    }
+    #attnKpiRow .stat-kpi-icon {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 0.95rem !important;
+        margin-right: 0.55rem !important;
+        flex-shrink: 0 !important;
+    }
+    #attnKpiRow .stat-kpi-value {
+        font-size: 1.05rem !important;
+    }
+    #attnKpiRow .stat-kpi-label {
+        font-size: 0.64rem !important;
+        line-height: 1.2 !important;
+    }
+
+    /* View mode filter bar (Last 7 Days / Full Cycle + notice) */
+    #secAttendanceReview .card-body > .d-flex.justify-content-between {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    #attnViewModePills {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    #attnViewModePills .nav-item {
+        flex: 1 1 auto !important;
+    }
+    #attnViewModePills .nav-link {
+        width: 100% !important;
+        text-align: center !important;
+        margin-right: 0 !important;
+        padding: 0.4rem 0.6rem !important;
+        font-size: 0.78rem !important;
+    }
+    #attnScrollNotice {
+        width: 100% !important;
         font-size: 0.72rem !important;
+        line-height: 1.35 !important;
+    }
+
+    /* Leave Balance header controls (#secLeaveBalance) */
+    #secLeaveBalance .card-header select,
+    #secLeaveBalance #selLeaveEmp {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        margin-right: 0 !important;
+    }
+    #secLeaveBalance #selLeaveEmp {
+        width: 100% !important;
+    }
+    #secLeaveBalance #selLeaveYear {
+        flex: 1 1 85px !important;
+        width: auto !important;
+    }
+    #secLeaveBalance .card-header .btn-brand-maroon-sm {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        text-align: center !important;
+    }
+    #leaveTabPills {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    #leaveTabPills .nav-item {
+        flex: 1 1 auto !important;
+    }
+    #leaveTabPills .nav-link {
+        width: 100% !important;
+        text-align: center !important;
+        margin-right: 0 !important;
+        padding: 0.4rem 0.6rem !important;
+        font-size: 0.78rem !important;
+    }
+
+    /* Payroll & Salary Analytics header controls (_hr_index) */
+    #slryFilterYear,
+    #slryFilterMonth,
+    #slryFilterCat {
+        flex: 1 1 100px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        margin-right: 0 !important;
+    }
+    #valTotalGross,
+    #valTotalNet,
+    #valTotalDeductions,
+    #valEmployeeCount {
+        font-size: 1.15rem !important;
+    }
+
+    /* Employee fallback dashboard (_emp_index) */
+    #drpEmp,
+    #dtFrom,
+    #dtTo {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    /* Compact Approval & Action Cards (.hr-compact-card) */
+    .hr-compact-card {
+        min-height: 125px !important;
+    }
+    .hr-compact-card .hr-card-header {
+        white-space: normal !important;
+        font-size: 0.8rem !important;
         padding: 0.5rem 0.6rem !important;
     }
+    .hr-compact-card .hr-card-body {
+        padding: 0.55rem 0.5rem !important;
+    }
+    .hr-compact-card .hr-icon-badge {
+        width: 38px !important;
+        height: 38px !important;
+        font-size: 1.05rem !important;
+    }
+
+    /* Dashboard tables: stacked mobile cards for Attendance, Balances, and Ledger (zero horizontal clipping) */
+    .table-responsive {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        max-width: 100% !important;
+    }
+    .scrollable-attn-body,
+    #pane-current-balances .table-responsive,
+    #pane-transaction-ledger .table-responsive {
+        overflow-x: hidden !important;
+        border: none !important;
+        background: transparent !important;
+    }
+    .scrollable-attn-body {
+        max-height: 520px !important;
+        overflow-y: auto !important;
+    }
+
+    #tblAttendanceCycle,
+    #tblCurrentBalances,
+    #tblLedger {
+        min-width: 0 !important;
+        width: 100% !important;
+        display: block !important;
+    }
+    #tblAttendanceCycle thead,
+    #tblCurrentBalances thead,
+    #tblLedger thead {
+        display: none !important;
+    }
+    #tblAttendanceCycle tbody,
+    #tblCurrentBalances tbody,
+    #tblLedger tbody {
+        display: block !important;
+        width: 100% !important;
+    }
+    #tblAttendanceCycle tbody tr,
+    #tblCurrentBalances tbody tr,
+    #tblLedger tbody tr {
+        display: block !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 10px !important;
+        margin-bottom: 0.65rem !important;
+        padding: 0.55rem 0.75rem !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    }
+    #tblAttendanceCycle tbody tr.d-none,
+    #tblCurrentBalances tbody tr.d-none,
+    #tblLedger tbody tr.d-none {
+        display: none !important;
+    }
+    #tblAttendanceCycle tbody td,
+    #tblCurrentBalances tbody td,
+    #tblLedger tbody td {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 0.32rem 0 !important;
+        border-top: 1px dashed #f1f5f9 !important;
+        font-size: 0.8rem !important;
+        color: #1e293b !important;
+        text-align: right !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+    }
+    #tblAttendanceCycle tbody td:first-child,
+    #tblCurrentBalances tbody td:first-child,
+    #tblLedger tbody td:first-child {
+        display: block !important;
+        text-align: left !important;
+        border-top: none !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        padding: 0 0 0.45rem 0 !important;
+        margin-bottom: 0.25rem !important;
+        padding-left: 0 !important;
+        font-size: 0.86rem !important;
+    }
+    #tblAttendanceCycle tbody td:nth-child(2),
+    #tblCurrentBalances tbody td:nth-child(2),
+    #tblLedger tbody td:nth-child(2) {
+        border-top: none !important;
+    }
+    #tblAttendanceCycle tbody td[colspan],
+    #tblCurrentBalances tbody td[colspan],
+    #tblLedger tbody td[colspan] {
+        display: block !important;
+        text-align: center !important;
+        border: none !important;
+        padding: 1rem 0.5rem !important;
+    }
+    #tblAttendanceCycle tbody td[colspan]::before,
+    #tblCurrentBalances tbody td[colspan]::before,
+    #tblLedger tbody td[colspan]::before {
+        display: none !important;
+        content: none !important;
+    }
+    #tblAttendanceCycle tbody td::before,
+    #tblCurrentBalances tbody td::before,
+    #tblLedger tbody td::before {
+        font-size: 0.7rem !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.03em !important;
+        color: #64748b !important;
+        text-align: left !important;
+        flex-shrink: 0 !important;
+    }
+    /* Column labels for #tblAttendanceCycle */
+    #tblAttendanceCycle tbody td:nth-child(1)::before { content: none !important; }
+    #tblAttendanceCycle tbody td:nth-child(2)::before { content: "Check In"; }
+    #tblAttendanceCycle tbody td:nth-child(3)::before { content: "Check Out"; }
+    #tblAttendanceCycle tbody td:nth-child(4)::before { content: "Work Duration"; }
+    #tblAttendanceCycle tbody td:nth-child(5)::before { content: "Status"; }
+    #tblAttendanceCycle tbody td:nth-child(6)::before { content: "Note"; }
+    #tblAttendanceCycle tbody td:nth-child(7)::before { content: "Action"; }
+
+    /* Column labels for #tblCurrentBalances */
+    #tblCurrentBalances tbody td:nth-child(1)::before { content: none !important; }
+    #tblCurrentBalances tbody td:nth-child(2)::before { content: "Code"; }
+    #tblCurrentBalances tbody td:nth-child(3)::before { content: "Entitlement"; }
+    #tblCurrentBalances tbody td:nth-child(4)::before { content: "In Progress"; }
+    #tblCurrentBalances tbody td:nth-child(5)::before { content: "Used / Approved"; }
+    #tblCurrentBalances tbody td:nth-child(6)::before { content: "Available"; }
+    #tblCurrentBalances tbody td:nth-child(7)::before { content: "Usage"; }
+    #tblCurrentBalances tbody td:nth-child(7) {
+        flex-wrap: wrap !important;
+    }
+    #tblCurrentBalances .usage-progress-bar {
+        width: 90px !important;
+        margin: 0 0 0 auto !important;
+    }
+
+    /* Column labels for #tblLedger */
+    #tblLedger tbody td:nth-child(1)::before { content: none !important; }
+    #tblLedger tbody td:nth-child(2)::before { content: "Leave Type"; }
+    #tblLedger tbody td:nth-child(3)::before { content: "Transaction"; }
+    #tblLedger tbody td:nth-child(4)::before { content: "Change"; }
+    #tblLedger tbody td:nth-child(5)::before { content: "Before"; }
+    #tblLedger tbody td:nth-child(6)::before { content: "After"; }
+    #tblLedger tbody td:nth-child(7)::before { content: "Remarks"; }
+
+    /* Other generic tables on mobile */
+    .table thead th {
+        font-size: 0.72rem !important;
+        padding: 0.5rem 0.55rem !important;
+        white-space: nowrap !important;
+    }
+    .dashboard-table tbody td .badge,
+    .leave-table tbody td .badge,
+    .badge-available-green,
+    .badge-available-coral {
+        font-size: 0.74rem !important;
+        padding: 0.25rem 0.6rem !important;
+        min-width: 60px !important;
+        white-space: nowrap !important;
+    }
+
+    /* Syncfusion grids & charts inside dashboards */
+    .control-section,
+    .e-grid,
+    .e-chart,
+    .e-accumulationchart {
+        max-width: 100% !important;
+        overflow-x: auto !important;
+    }
+
     .btn {
         font-size: 0.78rem !important;
         padding: 0.35rem 0.7rem !important;

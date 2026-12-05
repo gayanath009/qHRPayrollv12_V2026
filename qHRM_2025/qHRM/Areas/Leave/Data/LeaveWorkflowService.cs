@@ -807,7 +807,7 @@ namespace qHRM.Areas.Leave.Data
                     // available balance calculation matches the controller/save-time
                     // behavior which evaluates balance as of the leave start date.
                     DateTime evalAsOf = leaveApp.StDate != default ? leaveApp.StDate : DateTime.Today;
-                    int yr = leaveApp.LvYear > 0 ? leaveApp.LvYear : evalAsOf.Year;
+                    int yr = evalAsOf.Year >= 2000 ? evalAsOf.Year : (leaveApp.LvYear >= 2000 ? leaveApp.LvYear : DateTime.Today.Year);
                     decimal avbl = await _balanceService.GetAvailableBalanceAsync(
                         leaveApp.EmpSysId.Value,
                         leaveApp.LvTypId.Value,
@@ -2167,6 +2167,20 @@ namespace qHRM.Areas.Leave.Data
             {
                 try
                 {
+                    // Only count approvals belonging to active (non-finalized) leave workflow instances in the current qHRMaster DB
+                    var activeInstanceIds = await _hrmContext.HrLvWfInstance.AsNoTracking()
+                        .Where(x => x.WfStatus != "Approved"
+                                 && x.WfStatus != "Rejected"
+                                 && x.WfStatus != "Cancelled"
+                                 && x.WfStatus != "Withdrawn")
+                        .Select(x => x.WfInstanceId)
+                        .ToListAsync();
+
+                    if (activeInstanceIds == null || activeInstanceIds.Count == 0)
+                        return 0;
+
+                    var activeSet = new HashSet<Guid>(activeInstanceIds);
+
                     var mapping = await _hrmContext.HrWfUserMapping.AsNoTracking().FirstOrDefaultAsync(m => m.EmpSysId == empSysId);
                     Guid wfUserId = mapping?.WfUserId ?? Guid.Empty;
 
@@ -2174,21 +2188,32 @@ namespace qHRM.Areas.Leave.Data
                     await conn.OpenAsync();
 
                     using var cmd = new Microsoft.Data.SqlClient.SqlCommand(@"
-                        SELECT COUNT(DISTINCT a.Id)
+                        SELECT DISTINCT s.WorkflowInstanceId
                         FROM WorkflowApprovals a
                         INNER JOIN WorkflowInstanceSteps s ON a.WorkflowInstanceStepId = s.Id
+                        INNER JOIN WorkflowInstances i ON s.WorkflowInstanceId = i.Id
                         LEFT JOIN Users u ON a.ApproverId = u.Id
                         WHERE (a.ApproverId = @WfUserId OR a.DelegatedFromUserId = @WfUserId OR u.EmpSysId = @EmpSysId)
                           AND a.Status = 1
                           AND a.IsDeleted = 0
                           AND s.Status = 1
-                          AND s.IsDeleted = 0", conn);
+                          AND s.IsDeleted = 0
+                          AND i.Status = 1
+                          AND i.IsDeleted = 0", conn);
 
                     cmd.Parameters.AddWithValue("@WfUserId", wfUserId);
                     cmd.Parameters.AddWithValue("@EmpSysId", empSysId);
 
-                    var countObj = await cmd.ExecuteScalarAsync();
-                    return Convert.ToInt32(countObj ?? 0);
+                    int count = 0;
+                    using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        if (!reader.IsDBNull(0) && activeSet.Contains(reader.GetGuid(0)))
+                        {
+                            count++;
+                        }
+                    }
+                    return count;
                 }
                 catch { /* Fallback */ }
             }
@@ -2374,6 +2399,8 @@ namespace qHRM.Areas.Leave.Data
                     catch { }
                 }
 
+                var prevAppr = await GetPreviousApproverCommentAsync(item.InstanceId);
+
                 result.Add(new
                 {
                     LvId         = wfInst.LvId,
@@ -2390,6 +2417,8 @@ namespace qHRM.Areas.Leave.Data
                     Days         = lvRec.Days,
                     Reason       = parsedLvNote.cleanReason,
                     SeatingLocation = string.IsNullOrWhiteSpace(emp?.SeatingLocation) ? "—" : emp.SeatingLocation.Trim(),
+                    PreviousApproverName = prevAppr.ApproverName,
+                    PreviousApproverComment = prevAppr.Comment,
                     HasAttachment = hasAttachment,
                     AttachmentUrl = attachmentUrl,
                     AttachmentFileName = attachmentFileName,
@@ -2524,6 +2553,14 @@ namespace qHRM.Areas.Leave.Data
             // Load Timeline
             model.Timeline = await GetLeaveApprovalTimelineAsync(lvId);
 
+            // Populate latest previous approver's name & comment
+            if (wfInst != null && wfInst.WfInstanceId != Guid.Empty)
+            {
+                var prevAppr = await GetPreviousApproverCommentAsync(wfInst.WfInstanceId);
+                model.PreviousApproverName = prevAppr.ApproverName;
+                model.PreviousApproverComment = prevAppr.Comment;
+            }
+
             // Check if current user is the pending approver for this leave request
             if (approverEmpSysId > 0 && wfInst != null && wfInst.WfInstanceId != Guid.Empty)
             {
@@ -2587,6 +2624,41 @@ namespace qHRM.Areas.Leave.Data
             }
 
             return model;
+        }
+
+        private async Task<(string ApproverName, string Comment)> GetPreviousApproverCommentAsync(Guid wfInstanceId)
+        {
+            if (wfInstanceId == Guid.Empty) return (string.Empty, string.Empty);
+            try
+            {
+                var wfConnStr = GetWorkflowEngineDbConnectionString();
+                if (string.IsNullOrEmpty(wfConnStr)) return (string.Empty, string.Empty);
+
+                using var conn = new Microsoft.Data.SqlClient.SqlConnection(wfConnStr);
+                await conn.OpenAsync();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+                    SELECT TOP 1
+                        ISNULL(NULLIF(LTRIM(RTRIM(u.FullName)), ''), ISNULL(u.Email, '')) AS ApproverName,
+                        ISNULL(a.Comment, '') AS Comment
+                    FROM WorkflowApprovals a
+                    INNER JOIN WorkflowInstanceSteps s ON a.WorkflowInstanceStepId = s.Id
+                    LEFT JOIN Users u ON a.ApproverId = u.Id
+                    WHERE s.WorkflowInstanceId = @instId
+                      AND a.IsDeleted = 0
+                      AND a.Status IN (2, 3)
+                    ORDER BY ISNULL(a.ActionDate, s.EndDate) DESC, s.StepNumber DESC";
+                cmd.Parameters.AddWithValue("@instId", wfInstanceId);
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    string name = reader["ApproverName"]?.ToString()?.Trim() ?? string.Empty;
+                    string comment = reader["Comment"]?.ToString()?.Trim() ?? string.Empty;
+                    return (name, comment);
+                }
+            }
+            catch { }
+            return (string.Empty, string.Empty);
         }
 
         // =====================================================================
