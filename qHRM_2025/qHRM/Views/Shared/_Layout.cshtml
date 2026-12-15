@@ -161,6 +161,7 @@
 
 
                 string ATN_REG_Q = @HttpContextAccessor.HttpContext.Session.GetString("ATN_REG_Q");
+                string ATN_REGIMP = @HttpContextAccessor.HttpContext.Session.GetString("ATN_REGIMP");
 
                 //Work SHift & Rosters//
                 string WK_SFT = @HttpContextAccessor.HttpContext.Session.GetString("WK_SFT");
@@ -178,6 +179,7 @@
                 // Leave Workflow Integration
                 string LV_WF_CFG = @HttpContextAccessor.HttpContext.Session.GetString("LV_WF_CFG");
                 string LV_WF_DLG = @HttpContextAccessor.HttpContext.Session.GetString("LV_WF_DLG");
+                string LV_IMPORT = @HttpContextAccessor.HttpContext.Session.GetString("LV_IMPORT");
 
                 //Payroll//
                 string PR_CONF = @HttpContextAccessor.HttpContext.Session.GetString("PR_CONF");
@@ -219,9 +221,9 @@
 
                 // Module Privilege Section Aggregations
                 bool hasHRPrivs = (ORG_CHT != null || EM_GEN_INF != null);
-                bool hasAttnPrivs = ((ATN_REG != null && canAccessAttnReg) || ATN_EXP != null || ATN_REG_Q != null);
+                bool hasAttnPrivs = ((ATN_REG != null && canAccessAttnReg) || ATN_EXP != null || ATN_REG_Q != null || ATN_REGIMP != null);
                 bool hasWorkShiftPrivs = (WK_RST_EMP != null);
-                bool hasLeavePrivs = (LV_REG != null || LV_PEND_AP != null || (LV_APP_Q != null && isAllowedAdminGrp) || LV_WF_CFG != null || LV_WF_DLG != null);
+                bool hasLeavePrivs = (LV_REG != null || LV_PEND_AP != null || (LV_APP_Q != null && isAllowedAdminGrp) || LV_WF_CFG != null || LV_WF_DLG != null || LV_IMPORT != null);
                 bool hasPayrollPrivs = (STF_LN != null || SLRY_STRUC != null || PRJ_ALWNC != null || SLRY_EXCLD != null || AD_HOC_TYP != null || AD_HOC_TR != null || PR_INCTV != null || SLRY_PRC != null || SLRY_SHT != null || (ZH_CVT != null && isAllowedAdminGrp) || AIR_TKT != null || STF_LV_TKT != null || SLRY_APP != null || ENCSH_APP != null);
                 bool hasSysAdminPrivs = (SY_ADM != null || SY_PRV != null || SY_USR != null);
 
@@ -316,6 +318,10 @@
                                 {
                                     <a class="collapse-item" asp-area="Leave" asp-controller="HrLvRegister" asp-action="Pending">Pending Leave Approval</a>
                                 }
+                                @if (LV_IMPORT != null)
+                                {
+                                    <a class="collapse-item" asp-area="Leave" asp-controller="HrLvImport" asp-action="Index">Import Leave (Excel)</a>
+                                }
                                 @* ── Leave Workflow Integration ─── *@
                                 @if (HttpContextAccessor.HttpContext.Session.GetString("LV_WF_CFG") != null)
                                 {
@@ -359,6 +365,10 @@
                                 @if (ATN_EXP != null)
                                 {
                                     <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAttendExp" asp-action="Index">Attendance Regularization</a>
+                                }
+                                @if (ATN_REGIMP != null)
+                                {
+                                    <a class="collapse-item" asp-area="Attendance" asp-controller="HrEmpAtndcRegImport" asp-action="Index">Import Regularization (Excel)</a>
                                 }
                             </div>
                         </div>

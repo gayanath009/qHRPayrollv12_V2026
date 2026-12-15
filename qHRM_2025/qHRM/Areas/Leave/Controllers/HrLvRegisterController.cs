@@ -810,12 +810,12 @@ namespace qHRM.Areas.Leave.Controllers
                             }
                         }
 
-                        // Available Balance Validation for Edit
+                        // Available Balance Validation for Edit (exclude current leave ID so its own days are not double-counted)
                         if (_balanceService != null && hrLvRstr.EmpSysId.HasValue && hrLvRstr.LvTypId.HasValue)
                         {
                             int yr = hrLvRstr.StDate.Year > 0 ? hrLvRstr.StDate.Year : DateTime.Now.Year;
                             DateTime evalAsOf = hrLvRstr.StDate != default ? hrLvRstr.StDate : DateTime.Today;
-                            var empBalances = await _balanceService.GetEmployeeLeaveBalancesAsync(hrLvRstr.EmpSysId.Value, yr, evalAsOf);
+                            var empBalances = await _balanceService.GetEmployeeLeaveBalancesAsync(hrLvRstr.EmpSysId.Value, yr, evalAsOf, excludeLvId: hrLvRstr.LvId);
                             var lvBalItem = empBalances.FirstOrDefault(b => b.LvTypId == hrLvRstr.LvTypId.Value);
 
                             if (lvBalItem != null)

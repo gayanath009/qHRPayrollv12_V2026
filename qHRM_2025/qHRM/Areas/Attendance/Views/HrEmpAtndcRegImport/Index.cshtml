@@ -1,0 +1,711 @@
+@{
+    ViewData["Title"] = "Import Attendance Regularization (Excel)";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .ari-hero {
+        background: #fff;
+        border: 1px solid #ede2e9;
+        border-left: 5px solid #540033;
+        border-radius: 12px;
+        padding: 18px 22px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 10px rgba(84, 0, 51, 0.05);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+    .ari-hero-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .ari-hero-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #540033, #870052);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+    .ari-hero-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2b0f21;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .ari-badge-mod {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: .5px;
+        text-transform: uppercase;
+        background: #f8eaf2;
+        color: #540033;
+        padding: 3px 8px;
+        border-radius: 6px;
+    }
+    .ari-hero-sub {
+        font-size: 0.82rem;
+        color: #6b5362;
+        margin: 3px 0 0;
+    }
+    .ari-card {
+        background: #fff;
+        border: 1px solid #ebe2e7;
+        border-radius: 12px;
+        padding: 22px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 10px rgba(84, 0, 51, 0.04);
+    }
+    .ari-dropzone {
+        border: 2px dashed #c8a2b8;
+        border-radius: 12px;
+        background: #fdf9fb;
+        padding: 30px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+    .ari-dropzone:hover, .ari-dropzone.dragover {
+        border-color: #540033;
+        background: #f9eff5;
+    }
+    .ari-dropzone-icon {
+        font-size: 38px;
+        color: #540033;
+        margin-bottom: 10px;
+    }
+    .ari-file-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #f4e6ef;
+        color: #540033;
+        border: 1px solid #dfc0d2;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        margin-top: 10px;
+    }
+    .ari-btn-primary {
+        background: linear-gradient(135deg, #540033, #7a004a);
+        color: #fff !important;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 22px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 3px 10px rgba(84, 0, 51, 0.22);
+        transition: opacity .15s;
+    }
+    .ari-btn-primary:hover { opacity: 0.92; }
+    .ari-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ari-btn-outline {
+        background: #fff;
+        color: #540033 !important;
+        border: 1px solid #d5b4c6;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-weight: 600;
+        font-size: 0.84rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none !important;
+    }
+    .ari-btn-outline:hover { background: #fdf4f9; }
+
+    .ari-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+    .ari-kpi {
+        border-radius: 10px;
+        padding: 14px 16px;
+        border: 1px solid #ece3e8;
+        background: #fff;
+        position: relative;
+        overflow: hidden;
+    }
+    .ari-kpi::before {
+        content: "";
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 4px;
+        background: #540033;
+    }
+    .ari-kpi.kpi-imported::before { background: #198754; }
+    .ari-kpi.kpi-updated::before  { background: #0d6efd; }
+    .ari-kpi.kpi-pending::before  { background: #fd7e14; }
+    .ari-kpi.kpi-skipped::before  { background: #f0ad4e; }
+    .ari-kpi.kpi-failed::before   { background: #dc3545; }
+    .ari-kpi.kpi-synced::before   { background: #6f42c1; }
+
+    .ari-kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+        color: #6c5b65;
+        margin-bottom: 4px;
+    }
+    .ari-kpi-value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: #26121e;
+        line-height: 1.1;
+    }
+    .ari-kpi.kpi-imported .ari-kpi-value { color: #198754; }
+    .ari-kpi.kpi-updated .ari-kpi-value  { color: #0d6efd; }
+    .ari-kpi.kpi-pending .ari-kpi-value  { color: #d96b08; }
+    .ari-kpi.kpi-skipped .ari-kpi-value  { color: #b9770e; }
+    .ari-kpi.kpi-failed .ari-kpi-value   { color: #dc3545; }
+    .ari-kpi.kpi-synced .ari-kpi-value   { color: #6f42c1; }
+
+    .ari-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .ari-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .ari-pill {
+        border: 1px solid #dccad4;
+        background: #fff;
+        color: #4a2a3c;
+        border-radius: 20px;
+        padding: 5px 13px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .15s;
+    }
+    .ari-pill.active {
+        background: #540033;
+        color: #fff;
+        border-color: #540033;
+    }
+    .ari-table-wrap {
+        overflow-x: auto;
+        border: 1px solid #eee4ea;
+        border-radius: 10px;
+    }
+    .ari-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+        margin: 0;
+    }
+    .ari-table thead th {
+        background: #540033;
+        color: #fff;
+        font-weight: 600;
+        padding: 10px 12px;
+        text-align: left;
+        white-space: nowrap;
+        font-size: 0.78rem;
+        letter-spacing: .3px;
+    }
+    .ari-table tbody td {
+        padding: 9px 12px;
+        border-bottom: 1px solid #f1e8ed;
+        vertical-align: middle;
+        color: #2e1d27;
+    }
+    .ari-table tbody tr:hover { background: #fdf8fb; }
+    .ari-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 14px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .ari-st-Imported { background: #e6f7ee; color: #146c43; }
+    .ari-st-Updated  { background: #e7f1ff; color: #0a58ca; }
+    .ari-st-Skipped  { background: #fff5e0; color: #996404; }
+    .ari-st-Failed   { background: #fdeaea; color: #b02a37; }
+
+    .ari-col-tag {
+        display: inline-block;
+        background: #f5edf2;
+        color: #540033;
+        border: 1px solid #e5d2dd;
+        border-radius: 5px;
+        padding: 2px 7px;
+        font-size: 0.74rem;
+        font-family: Consolas, monospace;
+        margin: 2px 3px 2px 0;
+    }
+</style>
+
+<div class="container-fluid py-2">
+    <!-- Hero Header -->
+    <div class="ari-hero">
+        <div class="ari-hero-left">
+            <div class="ari-hero-icon">
+                <i class="fas fa-file-excel"></i>
+            </div>
+            <div>
+                <h1 class="ari-hero-title">
+                    Import Attendance Regularization (Excel)
+                    <span class="ari-badge-mod">ATTENDANCE</span>
+                </h1>
+                <p class="ari-hero-sub">
+                    Attendance / Import Regularization &bull; Upload Zoho Attendance Regularization exports into qHRM without duplicates (Pending items route to Approval Queue)
+                </p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap" style="gap:8px;">
+            <a asp-area="Attendance" asp-controller="HrEmpAtndcRegApprovalQueue" asp-action="Index" class="ari-btn-outline">
+                <i class="fas fa-tasks"></i> Approval Queue
+            </a>
+            <a asp-area="Attendance" asp-controller="HrEmpAttendExp" asp-action="Index" class="ari-btn-outline">
+                <i class="fas fa-clock"></i> Regularizations
+            </a>
+        </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="ari-card">
+        <form id="regImportForm" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            <div id="dropZone" class="ari-dropzone">
+                <input type="file" id="excelFileInput" name="excelFile" accept=".xlsx,.xls" style="display:none;" />
+                <div class="ari-dropzone-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <div style="font-size:1rem; font-weight:700; color:#321124;">
+                    Click to browse or drag &amp; drop an Excel file here
+                </div>
+                <div style="font-size:0.82rem; color:#77606e; margin-top:4px;">
+                    Supported formats: <strong>.xlsx</strong>, <strong>.xls</strong> (Max 25 MB) &mdash; Import the Attendance Regularization File exported from Zoho
+                </div>
+                <div id="selectedFileBadge" style="display:none;">
+                    <span class="ari-file-pill">
+                        <i class="fas fa-file-excel"></i>
+                        <span id="selectedFileName"></span>
+                        <small id="selectedFileSize" style="opacity:.75;"></small>
+                    </span>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between mt-3" style="gap:12px;">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="overwriteExisting" name="overwriteExisting" value="true" checked>
+                    <label class="custom-control-label" for="overwriteExisting" style="font-size:0.87rem; color:#3a2030; font-weight:600;">
+                        Update existing matching entries when status or punch times changed (e.g. Pending &rarr; Approved). Identical entries are always skipped without duplicating.
+                    </label>
+                </div>
+
+                <button type="submit" id="btnStartImport" class="ari-btn-primary" disabled>
+                    <i class="fas fa-upload" id="btnImportIcon"></i>
+                    <span id="btnImportText">Import Regularization Data</span>
+                </button>
+            </div>
+
+            <div class="mt-3 pt-3" style="border-top:1px solid #f2e8ee; font-size:0.8rem; color:#6b5562;">
+                <strong>Expected Excel Columns:</strong>
+                <span class="ari-col-tag">Employee Id</span>
+                <span class="ari-col-tag">Employee Name</span>
+                <span class="ari-col-tag">Attendance Day</span>
+                <span class="ari-col-tag">Old Check-In</span>
+                <span class="ari-col-tag">New Check-In</span>
+                <span class="ari-col-tag">Old Check-Out</span>
+                <span class="ari-col-tag">New Check-Out</span>
+                <span class="ari-col-tag">New Hours</span>
+                <span class="ari-col-tag">Reason</span>
+                <span class="ari-col-tag">Description</span>
+                <span class="ari-col-tag">Approval Status</span>
+                <span class="ari-col-tag">Approver</span>
+                <span class="ari-col-tag">Created Time</span>
+            </div>
+        </form>
+
+        <!-- Error Alert -->
+        <div id="importErrorAlert" class="alert alert-danger mt-3 mb-0" style="display:none; border-radius:8px;">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <span id="importErrorText"></span>
+        </div>
+
+        <!-- Progress Banner -->
+        <div id="importProgressBox" class="mt-3 p-3" style="display:none; background:#fdf4f9; border:1px solid #e6c9da; border-radius:8px;">
+            <div class="d-flex align-items-center" style="gap:12px;">
+                <div class="spinner-border spinner-border-sm" style="color:#540033;" role="status"></div>
+                <div>
+                    <div style="font-weight:700; color:#540033; font-size:0.9rem;">Importing Attendance Regularization records &amp; syncing shifts...</div>
+                    <div style="font-size:0.8rem; color:#775c6d;">Please wait while the Excel file is validated, deduplicated, and saved to qHRM.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Summary & Per-Row Results -->
+    <div id="resultsSection" style="display:none;">
+        <div class="ari-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap:10px;">
+                <div>
+                    <h5 class="mb-0" style="font-weight:700; color:#2b0f21;">
+                        <i class="fas fa-clipboard-check mr-2" style="color:#540033;"></i>Import Summary
+                    </h5>
+                    <small id="resultMeta" style="color:#735a69;"></small>
+                </div>
+                <button type="button" id="btnExportCsv" class="ari-btn-outline">
+                    <i class="fas fa-file-csv"></i> Export Results CSV
+                </button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="ari-kpi-grid">
+                <div class="ari-kpi">
+                    <div class="ari-kpi-label">Total Rows</div>
+                    <div class="ari-kpi-value" id="kpiTotal">0</div>
+                </div>
+                <div class="ari-kpi kpi-imported">
+                    <div class="ari-kpi-label">Newly Imported</div>
+                    <div class="ari-kpi-value" id="kpiImported">0</div>
+                </div>
+                <div class="ari-kpi kpi-updated">
+                    <div class="ari-kpi-label">Updated</div>
+                    <div class="ari-kpi-value" id="kpiUpdated">0</div>
+                </div>
+                <div class="ari-kpi kpi-pending">
+                    <div class="ari-kpi-label">Pending Approval</div>
+                    <div class="ari-kpi-value" id="kpiPending">0</div>
+                </div>
+                <div class="ari-kpi kpi-skipped">
+                    <div class="ari-kpi-label">Skipped (Existing)</div>
+                    <div class="ari-kpi-value" id="kpiSkipped">0</div>
+                </div>
+                <div class="ari-kpi kpi-failed">
+                    <div class="ari-kpi-label">Failed / Errors</div>
+                    <div class="ari-kpi-value" id="kpiFailed">0</div>
+                </div>
+                <div class="ari-kpi kpi-synced">
+                    <div class="ari-kpi-label">Shifts Synced</div>
+                    <div class="ari-kpi-value" id="kpiShifts">0</div>
+                </div>
+            </div>
+
+            <!-- Filter & Search -->
+            <div class="ari-filter-bar">
+                <div class="ari-pills" id="statusFilterPills">
+                    <button type="button" class="ari-pill active" data-filter="ALL">All (<span id="cntAll">0</span>)</button>
+                    <button type="button" class="ari-pill" data-filter="Imported">Imported (<span id="cntImported">0</span>)</button>
+                    <button type="button" class="ari-pill" data-filter="Updated">Updated (<span id="cntUpdated">0</span>)</button>
+                    <button type="button" class="ari-pill" data-filter="Skipped">Skipped (<span id="cntSkipped">0</span>)</button>
+                    <button type="button" class="ari-pill" data-filter="Failed">Failed (<span id="cntFailed">0</span>)</button>
+                </div>
+                <div style="min-width:240px;">
+                    <input type="text" id="resultSearchInput" class="form-control form-control-sm" placeholder="Search employee, ID, date, reason, details..." />
+                </div>
+            </div>
+
+            <!-- Detailed Table -->
+            <div class="ari-table-wrap">
+                <table class="ari-table">
+                    <thead>
+                        <tr>
+                            <th>Row</th>
+                            <th>Employee</th>
+                            <th>Date &amp; Punches</th>
+                            <th>Reason</th>
+                            <th>Excel Status</th>
+                            <th>Import Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('excelFileInput');
+    const selectedFileBadge = document.getElementById('selectedFileBadge');
+    const selectedFileName = document.getElementById('selectedFileName');
+    const selectedFileSize = document.getElementById('selectedFileSize');
+    const btnStartImport = document.getElementById('btnStartImport');
+    const btnImportIcon = document.getElementById('btnImportIcon');
+    const btnImportText = document.getElementById('btnImportText');
+    const form = document.getElementById('regImportForm');
+    const errorAlert = document.getElementById('importErrorAlert');
+    const errorText = document.getElementById('importErrorText');
+    const progressBox = document.getElementById('importProgressBox');
+    const resultsSection = document.getElementById('resultsSection');
+    const tableBody = document.getElementById('resultsTableBody');
+    const searchInput = document.getElementById('resultSearchInput');
+
+    let lastResult = null;
+    let activeFilter = 'ALL';
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function setSelectedFile(file) {
+        if (!file) {
+            selectedFileBadge.style.display = 'none';
+            btnStartImport.disabled = true;
+            return;
+        }
+        selectedFileName.textContent = file.name;
+        selectedFileSize.textContent = '(' + formatBytes(file.size) + ')';
+        selectedFileBadge.style.display = 'block';
+        btnStartImport.disabled = false;
+        errorAlert.style.display = 'none';
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length > 0) {
+            setSelectedFile(fileInput.files[0]);
+        }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            setSelectedFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function statusIcon(st) {
+        if (st === 'Imported') return '<i class="fas fa-check-circle"></i>';
+        if (st === 'Updated')  return '<i class="fas fa-sync-alt"></i>';
+        if (st === 'Skipped')  return '<i class="fas fa-forward"></i>';
+        return '<i class="fas fa-times-circle"></i>';
+    }
+
+    function renderTable() {
+        if (!lastResult || !lastResult.rows) return;
+        const q = (searchInput.value || '').trim().toLowerCase();
+
+        const filtered = lastResult.rows.filter(r => {
+            if (activeFilter !== 'ALL' && r.actionStatus !== activeFilter) return false;
+            if (!q) return true;
+            const hay = [r.rowNumber, r.empId, r.employeeName, r.attendanceDate, r.reqInTime, r.reqOutTime, r.reasonCategory, r.excelStatus, r.mappedStatus, r.reqNo, r.actionStatus, r.details]
+                .join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+
+        if (filtered.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No matching rows for the selected filter.</td></tr>';
+            return;
+        }
+
+        const html = filtered.map(r => `
+            <tr>
+                <td><strong>#${esc(r.rowNumber)}</strong></td>
+                <td>
+                    <div style="font-weight:700; color:#2b0f21;">${esc(r.employeeName || '—')}</div>
+                    <small class="text-muted">ID: ${esc(r.empId || '—')}${r.reqNo ? ' &bull; ' + esc(r.reqNo) : ''}</small>
+                </td>
+                <td>
+                    <div style="font-weight:600;">${esc(r.attendanceDate || '—')}</div>
+                    <small class="text-muted">${esc(r.reqInTime)} &rarr; ${esc(r.reqOutTime)} (${esc(r.totalHours)})</small>
+                </td>
+                <td>${esc(r.reasonCategory || '—')}</td>
+                <td><span class="badge badge-light" style="border:1px solid #ddd;">${esc(r.excelStatus || '—')}</span></td>
+                <td>
+                    <span class="ari-status-badge ari-st-${esc(r.actionStatus)}">
+                        ${statusIcon(r.actionStatus)} ${esc(r.actionStatus)}
+                    </span>
+                </td>
+                <td style="max-width:340px;">${esc(r.details)}</td>
+            </tr>
+        `).join('');
+
+        tableBody.innerHTML = html;
+    }
+
+    document.querySelectorAll('#statusFilterPills .ari-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#statusFilterPills .ari-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeFilter = btn.getAttribute('data-filter');
+            renderTable();
+        });
+    });
+
+    searchInput.addEventListener('input', renderTable);
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+        if (!lastResult || !lastResult.rows) return;
+        const headers = ['Row', 'EmpId', 'EmployeeName', 'AttendanceDate', 'ReqInTime', 'ReqOutTime', 'TotalHours', 'Reason', 'ExcelStatus', 'MappedStatus', 'ReqNo', 'AtnExpId', 'ImportStatus', 'Details'];
+        const csvEsc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const lines = [headers.join(',')];
+        lastResult.rows.forEach(r => {
+            lines.push([
+                r.rowNumber, r.empId, r.employeeName, r.attendanceDate, r.reqInTime, r.reqOutTime,
+                r.totalHours, r.reasonCategory, r.excelStatus, r.mappedStatus, r.reqNo, r.atnExpId ?? '', r.actionStatus, r.details
+            ].map(csvEsc).join(','));
+        });
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'AttendanceRegImportResults_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!fileInput.files || fileInput.files.length === 0) return;
+
+        errorAlert.style.display = 'none';
+        progressBox.style.display = 'block';
+        btnStartImport.disabled = true;
+        btnImportIcon.className = 'fas fa-spinner fa-spin';
+        btnImportText.textContent = 'Importing...';
+
+        try {
+            const fd = new FormData();
+            fd.append('excelFile', fileInput.files[0]);
+            fd.append('overwriteExisting', document.getElementById('overwriteExisting').checked ? 'true' : 'false');
+            const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+            fd.append('__RequestVerificationToken', token);
+
+            const resp = await fetch('@Url.Action("Upload", "HrEmpAtndcRegImport", new { area = "Attendance" })', {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+
+            const rawText = await resp.text();
+            let raw = null;
+            try {
+                raw = JSON.parse(rawText);
+            } catch {
+                errorText.textContent = `Server returned an unexpected response (HTTP ${resp.status}).`;
+                errorAlert.style.display = 'block';
+                return;
+            }
+
+            // Normalize PascalCase (Newtonsoft DefaultContractResolver) or camelCase JSON
+            const data = {
+                success: raw.Success ?? raw.success ?? false,
+                errorMessage: raw.ErrorMessage ?? raw.errorMessage ?? '',
+                fileName: raw.FileName ?? raw.fileName ?? '',
+                importedAt: raw.ImportedAt ?? raw.importedAt ?? new Date().toISOString(),
+                totalRows: raw.TotalRows ?? raw.totalRows ?? 0,
+                importedCount: raw.ImportedCount ?? raw.importedCount ?? 0,
+                updatedCount: raw.UpdatedCount ?? raw.updatedCount ?? 0,
+                pendingCount: raw.PendingCount ?? raw.pendingCount ?? 0,
+                skippedCount: raw.SkippedCount ?? raw.skippedCount ?? 0,
+                failedCount: raw.FailedCount ?? raw.failedCount ?? 0,
+                shiftsSyncedCount: raw.ShiftsSyncedCount ?? raw.shiftsSyncedCount ?? 0,
+                rows: (raw.Rows ?? raw.rows ?? []).map(r => ({
+                    rowNumber: r.RowNumber ?? r.rowNumber ?? 0,
+                    empId: r.EmpId ?? r.empId ?? '',
+                    employeeName: r.EmployeeName ?? r.employeeName ?? '',
+                    attendanceDate: r.AttendanceDate ?? r.attendanceDate ?? '',
+                    reqInTime: r.ReqInTime ?? r.reqInTime ?? '',
+                    reqOutTime: r.ReqOutTime ?? r.reqOutTime ?? '',
+                    totalHours: r.TotalHours ?? r.totalHours ?? '',
+                    reasonCategory: r.ReasonCategory ?? r.reasonCategory ?? '',
+                    excelStatus: r.ExcelStatus ?? r.excelStatus ?? '',
+                    mappedStatus: r.MappedStatus ?? r.mappedStatus ?? '',
+                    reqNo: r.ReqNo ?? r.reqNo ?? '',
+                    atnExpId: r.AtnExpId ?? r.atnExpId ?? null,
+                    actionStatus: r.ActionStatus ?? r.actionStatus ?? '',
+                    details: r.Details ?? r.details ?? ''
+                }))
+            };
+
+            if (!resp.ok || !data.success) {
+                errorText.textContent = data.errorMessage || 'An error occurred while importing the file.';
+                errorAlert.style.display = 'block';
+                return;
+            }
+
+            lastResult = data;
+            document.getElementById('kpiTotal').textContent = data.totalRows;
+            document.getElementById('kpiImported').textContent = data.importedCount;
+            document.getElementById('kpiUpdated').textContent = data.updatedCount;
+            document.getElementById('kpiPending').textContent = data.pendingCount;
+            document.getElementById('kpiSkipped').textContent = data.skippedCount;
+            document.getElementById('kpiFailed').textContent = data.failedCount;
+            document.getElementById('kpiShifts').textContent = data.shiftsSyncedCount;
+
+            document.getElementById('cntAll').textContent = data.totalRows;
+            document.getElementById('cntImported').textContent = data.importedCount;
+            document.getElementById('cntUpdated').textContent = data.updatedCount;
+            document.getElementById('cntSkipped').textContent = data.skippedCount;
+            document.getElementById('cntFailed').textContent = data.failedCount;
+
+            document.getElementById('resultMeta').textContent =
+                `File: ${data.fileName} • Completed at ${new Date(data.importedAt).toLocaleString()} • Attendance Shifts Synced: ${data.shiftsSyncedCount}`;
+
+            activeFilter = 'ALL';
+            document.querySelectorAll('#statusFilterPills .ari-pill').forEach(b => b.classList.remove('active'));
+            document.querySelector('#statusFilterPills .ari-pill[data-filter="ALL"]').classList.add('active');
+            searchInput.value = '';
+
+            renderTable();
+            resultsSection.style.display = 'block';
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+            errorText.textContent = 'Unexpected network or server error: ' + err.message;
+            errorAlert.style.display = 'block';
+        } finally {
+            progressBox.style.display = 'none';
+            btnStartImport.disabled = false;
+            btnImportIcon.className = 'fas fa-upload';
+            btnImportText.textContent = 'Import Regularization Data';
+        }
+    });
+})();
+</script>
+}

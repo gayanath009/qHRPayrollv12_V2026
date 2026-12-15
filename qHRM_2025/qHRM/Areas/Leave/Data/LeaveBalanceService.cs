@@ -112,7 +112,7 @@ namespace qHRM.Areas.Leave.Data
         // =====================================================================
         // 1. GET EMPLOYEE LEAVE BALANCES FOR DASHBOARD, INBOX & LEAVE APPLICATION
         // =====================================================================
-        public async Task<List<EmpLeaveBalanceViewModel>> GetEmployeeLeaveBalancesAsync(int empSysId, int year = 0, DateTime? asOfDate = null)
+        public async Task<List<EmpLeaveBalanceViewModel>> GetEmployeeLeaveBalancesAsync(int empSysId, int year = 0, DateTime? asOfDate = null, int? excludeLvId = null)
         {
             var result = new List<EmpLeaveBalanceViewModel>();
             try
@@ -167,8 +167,11 @@ namespace qHRM.Areas.Leave.Data
                     .ToListAsync();
 
                 // Query all active leave applications for this employee to accurately filter per leave cycle
+                // Exclude excludeLvId when validating an existing draft (Edit / Submit) so its own days are not double-counted
                 var allEmpLeaves = await _hrmContext.HrLvRegister
-                    .Where(l => l.EmpSysId == empSysId && l.RecStat != 0 && l.RecStat != 3)
+                    .Where(l => l.EmpSysId == empSysId
+                             && l.RecStat != 0 && l.RecStat != 3
+                             && (!excludeLvId.HasValue || excludeLvId.Value <= 0 || l.LvId != excludeLvId.Value))
                     .ToListAsync();
 
                 // Check lifetime Hajj usage
@@ -263,9 +266,14 @@ namespace qHRM.Areas.Leave.Data
                             currentCycleResetDate = currResetDate;
                             ratePerMonth = todayAccrual.ratePerMonth;
 
-                            if (hasSnapshot)
+                            decimal currCycleEntitlement = standardQuota;
+                            bool snapshotInCurrentCycle = hasSnapshot && snapDate.Value.Date >= currCycleStart.Date;
+                            if (snapshotInCurrentCycle)
                             {
-                                // Snapshot bookedDays represents days booked in current service year up to snapshot date
+                                // OpeningDays is the true available balance as of SnapshotDate (Zoho BookedDays may include prior-cycle leaves taken before the joining-date reset)
+                                currCycleEntitlement = Math.Max(standardQuota, openingDays);
+                                decimal snapshotUsedInCycle = Math.Max(0m, currCycleEntitlement - openingDays);
+
                                 decimal postSnapApproved = allEmpLeaves
                                     .Where(l => l.LvTypId == lt.LvTypId &&
                                                 l.CrtDateTime > snapDate.Value &&
@@ -281,7 +289,7 @@ namespace qHRM.Areas.Leave.Data
                                                 l.WfStat != "Approved" && l.WfStat != "Rejected" && l.WfStat != "Cancelled")
                                     .Sum(l => (decimal)l.Days);
 
-                                currCycleApproved = snapshotBooked + postSnapApproved;
+                                currCycleApproved = snapshotUsedInCycle + postSnapApproved;
                                 currCycleInProgress = postSnapInProgress;
                             }
                             else
@@ -300,7 +308,6 @@ namespace qHRM.Areas.Leave.Data
                                     .Sum(l => (decimal)l.Days);
                             }
 
-                            decimal currCycleEntitlement = standardQuota;
                             currentCycleRemaining = Math.Max(0m, currCycleEntitlement - currCycleApproved - currCycleInProgress);
 
                             // NEXT service cycle (starts on currResetDate)
@@ -427,39 +434,42 @@ namespace qHRM.Areas.Leave.Data
                         remaining = Math.Max(0m, entitlement - approvedDays - inProgressDays);
                     }
 
-                    // Maintain Running Balance sync in database
-                    var runBal = runningBalances.FirstOrDefault(r => r.LvTypId == lt.LvTypId);
+                    // Maintain Running Balance sync in database (skip during excludeLvId validation checks)
                     DateTime oneYearCheckDate = emp.JoinedDate.Date.AddYears(1);
                     bool isOneYearDone = evalDate.Date >= oneYearCheckDate;
-                    decimal effectiveEntitled = isAnnual ? (isOneYearDone ? standardQuota : 0m) : (hasSnapshot ? entitlement : standardQuota);
-                    decimal effectiveUsed = isAnnual ? currCycleApproved : approvedDays;
-                    decimal effectiveBalance = isAnnual ? (isOneYearDone ? currentCycleRemaining : 0m) : Math.Max(0, effectiveEntitled - approvedDays);
-
-                    if (runBal != null)
+                    if (!excludeLvId.HasValue || excludeLvId.Value <= 0)
                     {
-                        if (runBal.EntitledDays != effectiveEntitled || runBal.UsedDays != effectiveUsed || runBal.BalanceDays != effectiveBalance)
+                        var runBal = runningBalances.FirstOrDefault(r => r.LvTypId == lt.LvTypId);
+                        decimal effectiveEntitled = isAnnual ? (isOneYearDone ? standardQuota : 0m) : (hasSnapshot ? entitlement : standardQuota);
+                        decimal effectiveUsed = isAnnual ? currCycleApproved : approvedDays;
+                        decimal effectiveBalance = isAnnual ? (isOneYearDone ? currentCycleRemaining : 0m) : Math.Max(0, effectiveEntitled - approvedDays);
+
+                        if (runBal != null)
                         {
-                            runBal.EntitledDays = effectiveEntitled;
-                            runBal.UsedDays = effectiveUsed;
-                            runBal.BalanceDays = effectiveBalance;
-                            runBal.LastUpdated = DateTime.Now;
+                            if (runBal.EntitledDays != effectiveEntitled || runBal.UsedDays != effectiveUsed || runBal.BalanceDays != effectiveBalance)
+                            {
+                                runBal.EntitledDays = effectiveEntitled;
+                                runBal.UsedDays = effectiveUsed;
+                                runBal.BalanceDays = effectiveBalance;
+                                runBal.LastUpdated = DateTime.Now;
+                                dbChanged = true;
+                            }
+                        }
+                        else
+                        {
+                            runBal = new HrLvRunningBalance
+                            {
+                                EmpSysId = empSysId,
+                                LvTypId = lt.LvTypId,
+                                LvYear = year,
+                                EntitledDays = effectiveEntitled,
+                                UsedDays = effectiveUsed,
+                                BalanceDays = effectiveBalance,
+                                LastUpdated = DateTime.Now
+                            };
+                            _hrmContext.HrLvRunningBalance.Add(runBal);
                             dbChanged = true;
                         }
-                    }
-                    else
-                    {
-                        runBal = new HrLvRunningBalance
-                        {
-                            EmpSysId = empSysId,
-                            LvTypId = lt.LvTypId,
-                            LvYear = year,
-                            EntitledDays = effectiveEntitled,
-                            UsedDays = effectiveUsed,
-                            BalanceDays = effectiveBalance,
-                            LastUpdated = DateTime.Now
-                        };
-                        _hrmContext.HrLvRunningBalance.Add(runBal);
-                        dbChanged = true;
                     }
 
                     string ruleNotice = "";
@@ -662,15 +672,19 @@ namespace qHRM.Areas.Leave.Data
                                 DateTime currResetDate = todayAccrual.nextReset;
                                 DateTime currCycleStart = todayAccrual.cycleStart;
 
+                                decimal currCycleEntitlement = standardQuota;
                                 decimal currCycleApproved;
-                                if (opnBal != null && opnBal.SnapshotDate.HasValue)
+                                bool snapshotInCurrentCycle = opnBal != null && opnBal.SnapshotDate.HasValue && opnBal.SnapshotDate.Value.Date >= currCycleStart.Date;
+                                if (snapshotInCurrentCycle)
                                 {
+                                    currCycleEntitlement = Math.Max(standardQuota, opnBal.OpeningDays);
+                                    decimal snapshotUsedInCycle = Math.Max(0m, currCycleEntitlement - opnBal.OpeningDays);
                                     decimal postSnapApproved = allApprovedLeaves
                                         .Where(l => l.EmpSysId == emp.EmpSysId && l.LvTypId == lt.LvTypId &&
                                                     l.CrtDateTime > opnBal.SnapshotDate.Value &&
                                                     l.StDate.Date >= currCycleStart.Date && l.StDate.Date < currResetDate.Date)
                                         .Sum(l => (decimal)l.Days);
-                                    currCycleApproved = opnBal.BookedDays + postSnapApproved;
+                                    currCycleApproved = snapshotUsedInCycle + postSnapApproved;
                                 }
                                 else
                                 {
@@ -680,7 +694,7 @@ namespace qHRM.Areas.Leave.Data
                                         .Sum(l => (decimal)l.Days);
                                 }
 
-                                entitlement = standardQuota;
+                                entitlement = currCycleEntitlement;
                                 approvedDays = currCycleApproved;
                             }
                         }
@@ -747,11 +761,11 @@ namespace qHRM.Areas.Leave.Data
         // =====================================================================
         // 2. GET AVAILABLE BALANCE FOR A SPECIFIC LEAVE TYPE AS OF A GIVEN DATE
         // =====================================================================
-        public async Task<decimal> GetAvailableBalanceAsync(int empSysId, int lvTypId, int year = 0, DateTime? asOfDate = null)
+        public async Task<decimal> GetAvailableBalanceAsync(int empSysId, int lvTypId, int year = 0, DateTime? asOfDate = null, int? excludeLvId = null)
         {
             if (year <= 0) year = asOfDate?.Year ?? DateTime.Now.Year;
 
-            var balances = await GetEmployeeLeaveBalancesAsync(empSysId, year, asOfDate);
+            var balances = await GetEmployeeLeaveBalancesAsync(empSysId, year, asOfDate, excludeLvId);
             var item = balances.FirstOrDefault(b => b.LvTypId == lvTypId);
             return item != null ? item.Remaining : 0;
         }

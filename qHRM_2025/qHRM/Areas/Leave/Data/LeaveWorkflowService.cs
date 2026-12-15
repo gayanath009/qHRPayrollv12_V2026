@@ -812,7 +812,8 @@ namespace qHRM.Areas.Leave.Data
                         leaveApp.EmpSysId.Value,
                         leaveApp.LvTypId.Value,
                         yr,
-                        evalAsOf);
+                        evalAsOf,
+                        excludeLvId: leaveApp.LvId);
 
                     // If the balance service unexpectedly returns 0 (e.g. unavailable for the eval date),
                     // fall back to the cached CurrAvblDays saved on the leave record so previously saved

@@ -149,6 +149,257 @@
         -webkit-overflow-scrolling: touch;
     }
 
+    /* Compact Creative Leave Register Cell Templates */
+    .lv-emp-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        line-height: 1.25;
+        padding: 3px 0;
+    }
+    .lv-emp-name {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 0.84rem;
+        white-space: normal;
+        word-break: break-word;
+    }
+    .lv-emp-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    .lv-emp-id-pill {
+        background: #fdf2f8;
+        color: #540033;
+        border: 1px solid #fbcfe8;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 4px;
+        letter-spacing: 0.02em;
+    }
+    .lv-inc-tag {
+        font-size: 0.68rem;
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .lv-period-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 3px 0;
+        line-height: 1.2;
+    }
+    .lv-period-top {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    .lv-type-pill {
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #eef2ff;
+        color: #3730a3;
+        border: 1px solid #c7d2fe;
+        white-space: nowrap;
+    }
+    .lv-type-pill.lv-t-annual { background: #fdf2f8; color: #540033; border-color: #fbcfe8; }
+    .lv-type-pill.lv-t-sick   { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .lv-type-pill.lv-t-casual { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .lv-type-pill.lv-t-emerg  { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+    .lv-days-pill {
+        background: linear-gradient(135deg, #540033 0%, #7a0d4e 100%);
+        color: #ffffff;
+        font-size: 0.69rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .lv-year-tag {
+        font-size: 0.68rem;
+        color: #64748b;
+        font-weight: 600;
+        background: #f1f5f9;
+        padding: 1px 5px;
+        border-radius: 4px;
+    }
+    .lv-date-strip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #1e293b;
+        white-space: nowrap;
+        width: fit-content;
+    }
+    .lv-date-strip i {
+        color: #540033;
+        font-size: 0.7rem;
+    }
+    .lv-date-arrow {
+        color: #94a3b8;
+        font-weight: 700;
+    }
+
+    .lv-bal-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 3px 0;
+        line-height: 1.25;
+    }
+    .lv-bal-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+    .lv-avbl-chip {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 1px 7px;
+        border-radius: 4px;
+    }
+    .lv-stat-chip {
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+    .lv-created-txt {
+        font-size: 0.71rem;
+        color: #64748b;
+        white-space: nowrap;
+    }
+
+    /* Mobile Leave Register Card List */
+    .lv-mobile-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #540033;
+        border-radius: 10px;
+        padding: 12px 13px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .lv-mobile-card-hdr {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .lv-mobile-period-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+    }
+    .lv-mobile-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    /* Custom Modern Leave Register Grid */
+    .lv-grid-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.85rem;
+    }
+    .lv-grid-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 1 1 auto;
+    }
+    .lv-grid-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .lv-grid-table thead th {
+        background: #540033;
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.7rem 0.85rem;
+        border: none;
+        white-space: nowrap;
+        user-select: none;
+    }
+    .lv-grid-table thead th.lv-sortable {
+        cursor: pointer;
+    }
+    .lv-grid-table thead th.lv-sortable:hover {
+        background: #6d0844;
+    }
+    .lv-grid-table tbody td {
+        padding: 0.65rem 0.85rem;
+        border-top: 1px solid #edf2f7;
+        vertical-align: middle;
+        background: #ffffff;
+        color: #1e293b;
+    }
+    .lv-grid-table tbody tr:hover td {
+        background: #fdf8fb;
+    }
+    .lv-page-btn {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.28rem 0.62rem;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .lv-page-btn:hover:not(:disabled) {
+        border-color: #540033;
+        color: #540033;
+        background: #fdf2f8;
+    }
+    .lv-page-btn.active {
+        background: #540033;
+        border-color: #540033;
+        color: #ffffff;
+    }
+    .lv-page-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
     @@media (max-width: 767.98px) {
         .org-hero-card {
             padding: 0.75rem 0.9rem;
@@ -216,40 +467,67 @@
 
             <div class="card mb-4">
                 <div class="card-body">
-                    <!--Grid-->
-                    <div class="control-section">
-                        <ejs-grid id="Grid" width="auto" dataSource="ViewBag.DataSource" allowPaging="true" allowFiltering="true" allowSorting="true" allowResizing="true"
-                                  allowExcelExport="true" toolbarClick="toolbarClick" toolbar="@(new List<string>() {"ExcelExport"} )" load="loadFormattings" >
-                            <e-grid-filterSettings type="CheckBox"></e-grid-filterSettings>
-                            <e-grid-pagesettings pageCount=5></e-grid-pagesettings>
-                            <e-grid-columns>
-                                <e-grid-column field="Emp_Id"       headerText="Employee Id"        width="70"></e-grid-column>
-                                <e-grid-column field="Full_Name"    headerText="Name"               width="150"></e-grid-column>
-                                <e-grid-column field="LvTyp"        headerText="Leave Type"         width="110"></e-grid-column>
-                                <e-grid-column field="LvYear"       headerText="Year"               width="50"></e-grid-column>
-                                <e-grid-column field="Incident"     headerText="Incident No."       width="70"></e-grid-column>
-                                <e-grid-column field="StDate"       headerText="Start Date"         width="70"></e-grid-column>
-                                <e-grid-column field="EndDate"      headerText="End Date"           width="70"></e-grid-column>
-                                <e-grid-column field="Days"         headerText="No. of Days"        width="70"></e-grid-column>
-                                <e-grid-column field="CurrAvblDays" headerText="Available Days"     width="80"></e-grid-column>
-                                <e-grid-column field="Stat"         headerText="Status"             width="60"></e-grid-column>
-                                <e-grid-column field="CrtDateTime"  headerText="Leave Created Date" width="115" customFormat="@(new { type ="date", format="dd/MM/yyyy" })" type="date"></e-grid-column>
-                                <!-- Workflow Status Column -->
-                                <e-grid-column field="WfStat"       headerText="Workflow Status"    textAlign="Center" width="135" template="#_wfstat"></e-grid-column>
-                                <e-grid-column field=""             headerText="Action"             textAlign="Center" template="#_wfsubmit" width="105"></e-grid-column>
-                                @if (ViewBag.RecEdit == true)
-                                {
-                                    <!-- <e-grid-column field="" headerText="" template="#_rejoin" width="50"></e-grid-column> -->
-                                    <e-grid-column field="" headerText="" template="#_edit"   width="50"></e-grid-column>
-                                }
-                                @if (ViewBag.CanCancelLeave == true)
-                                {
-                                    <e-grid-column field="" headerText="" template="#_delete" width="50"></e-grid-column>
-                                }
-                            </e-grid-columns>
-                        </ejs-grid>
+                    <!-- Unified Filter & Export Toolbar -->
+                    <div class="lv-grid-toolbar">
+                        <div class="lv-grid-filters">
+                            <div class="input-group input-group-sm" style="max-width: 260px; flex: 1 1 200px;">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text bg-white border-right-0"><i class="fas fa-search text-muted"></i></span>
+                                </div>
+                                <input type="text" id="txtLvSearch" class="form-control border-left-0" placeholder="Search employee, ID, type..." oninput="onLvFilterChange();" />
+                            </div>
+                            <select id="selLvTypeFilter" class="form-control form-control-sm" style="width: auto; min-width: 140px;" onchange="onLvFilterChange();">
+                                <option value="">All Leave Types</option>
+                            </select>
+                            <select id="selLvStatusFilter" class="form-control form-control-sm" style="width: auto; min-width: 145px;" onchange="onLvFilterChange();">
+                                <option value="">All Statuses</option>
+                                <option value="Not Submitted">Not Submitted</option>
+                                <option value="Leave Initiated">Leave Initiated</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Returned">Returned</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="d-flex align-items-center" style="gap: 8px;">
+                            <select id="selLvPageSize" class="form-control form-control-sm" style="width: auto;" onchange="onLvPageSizeChange();" title="Records per page">
+                                <option value="12" selected>12 / page</option>
+                                <option value="25">25 / page</option>
+                                <option value="50">50 / page</option>
+                                <option value="9999">Show All</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-success font-weight-bold" onclick="exportLeaveRegisterCsv();" style="border-radius: 6px; white-space: nowrap;">
+                                <i class="fas fa-file-excel mr-1"></i> Excel Export
+                            </button>
+                        </div>
                     </div>
-                    <!--Grid-->
+
+                    <!-- Mobile Compact Card View (< 768px — Zero Horizontal Scroll) -->
+                    <div class="d-md-none" id="mobileLeaveCardsContainer"></div>
+
+                    <!-- Desktop / Tablet Compact Grid (>= 768px) -->
+                    <div class="table-responsive d-none d-md-block">
+                        <table class="lv-grid-table" id="tblLeaveRegister">
+                            <thead>
+                                <tr>
+                                    <th class="lv-sortable" onclick="sortLeaveGrid('Full_Name')">Employee <i class="fas fa-sort ml-1 opacity-75" id="sortIcon_Full_Name"></i></th>
+                                    <th class="lv-sortable" onclick="sortLeaveGrid('StDate')">Leave &amp; Period <i class="fas fa-sort ml-1 opacity-75" id="sortIcon_StDate"></i></th>
+                                    <th class="lv-sortable" onclick="sortLeaveGrid('CrtDateTime')">Balance &amp; Created <i class="fas fa-sort-down ml-1" id="sortIcon_CrtDateTime"></i></th>
+                                    <th class="lv-sortable text-center" onclick="sortLeaveGrid('WfStat')">Workflow Status <i class="fas fa-sort ml-1 opacity-75" id="sortIcon_WfStat"></i></th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tblLeaveRegisterBody">
+                                <tr><td colspan="5" class="text-center py-4 text-muted">Loading leave records...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Bar -->
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center mt-3" id="lvGridPaginationBar" style="gap: 8px;">
+                        <div class="small text-muted font-weight-medium" id="lvGridRecordSummary"></div>
+                        <div class="d-flex flex-wrap align-items-center" id="lvGridPageButtons" style="gap: 4px;"></div>
+                    </div>
                     <!--Create-->
                     <div class="modal fade" id="modalCreate" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
                         <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
@@ -609,6 +887,43 @@
     </main>
 </div>
 
+<!-- Compact Column Templates (Syncfusion EJ2 safe: plain placeholders only, formatted via queryCellInfo) -->
+<script type="text/x-template" id="_empCompact">
+    <div class="lv-emp-cell">
+        <span class="lv-emp-name">${Full_Name}</span>
+        <div class="lv-emp-meta">
+            <span class="lv-emp-id-pill"><i class="fas fa-id-badge mr-1"></i>${Emp_Id}</span>
+            <span class="lv-inc-tag">#${Incident}</span>
+        </div>
+    </div>
+</script>
+
+<script type="text/x-template" id="_lvPeriodCompact">
+    <div class="lv-period-cell">
+        <div class="lv-period-top">
+            <span class="lv-type-pill">${LvTyp}</span>
+            <span class="lv-days-pill">${Days} Day(s)</span>
+            <span class="lv-year-tag">${LvYear}</span>
+        </div>
+        <div class="lv-date-strip">
+            <i class="far fa-calendar-alt"></i>
+            <span class="lv-st-dt">${StDate}</span>
+            <span class="lv-date-arrow">&rarr;</span>
+            <span class="lv-end-dt">${EndDate}</span>
+        </div>
+    </div>
+</script>
+
+<script type="text/x-template" id="_balCreatedCompact">
+    <div class="lv-bal-cell">
+        <div class="lv-bal-row">
+            <span class="lv-avbl-chip" title="Available days at time of request">Avbl: ${CurrAvblDays}d</span>
+            <span class="lv-stat-chip">${Stat}</span>
+        </div>
+        <span class="lv-created-txt"><i class="far fa-clock mr-1"></i><span class="lv-crt-dt">${CrtDateTime}</span></span>
+    </div>
+</script>
+
 <!--Command Buttons-->
 <script type="text/x-template" id="_rejoin">
     <a href="#" class="btn btn-sm btn-primary btn-block" onclick="rejoinFunc(${LvId})" title="Rejoin">
@@ -693,19 +1008,314 @@
 </script>
 <!--Command Buttons-->
 
-<!--Open Partial Views-->
+<!--Open Partial Views & Custom Leave Register Grid-->
 <script>
-    function loadFormattings(args) {
-        if (this && this.sortSettings) {
-            this.sortSettings.columns = [{ field: 'CrtDateTime', direction: 'Descending' }];
+    var CAN_EDIT_LEAVE = @(ViewBag.RecEdit == true ? "true" : "false");
+    var CAN_CANCEL_LEAVE = @(ViewBag.CanCancelLeave == true ? "true" : "false");
+    var LEAVE_REGISTER_DATA = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.DataSource ?? new List<object>()));
+
+    var lvState = {
+        sortField: 'CrtDateTime',
+        sortDir: 'desc',
+        page: 1,
+        pageSize: 12,
+        filtered: []
+    };
+
+    function fmtLvDate(val) {
+        if (!val) return '—';
+        try {
+            var d = new Date(val);
+            if (isNaN(d.getTime())) return String(val);
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            var dd = ('0' + d.getDate()).slice(-2);
+            return dd + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+        } catch (e) {
+            return String(val);
         }
     }
 
-    function toolbarClick(args) {
-        if (args && args.item && args.item.id === 'Grid_excelexport') {
-            this.excelExport();
-        }
+    function fmtLvDateCsv(val) {
+        if (!val) return '';
+        var d = new Date(val);
+        if (isNaN(d.getTime())) return String(val);
+        var dd = ('0' + d.getDate()).slice(-2);
+        var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+        return dd + '/' + mm + '/' + d.getFullYear();
     }
+
+    function getLvTypeCss(lvTyp) {
+        var t = (lvTyp || '').toLowerCase();
+        if (t.indexOf('annual') >= 0) return 'lv-t-annual';
+        if (t.indexOf('sick') >= 0) return 'lv-t-sick';
+        if (t.indexOf('casual') >= 0) return 'lv-t-casual';
+        if (t.indexOf('emerg') >= 0) return 'lv-t-emerg';
+        return '';
+    }
+
+    function getWfBadgeInfo(wf) {
+        wf = wf || '';
+        if (wf === 'Approved') return { bg: '#27ae60', clr: '#fff', border: 'none', icon: '<i class="fas fa-check-circle mr-1"></i>', label: 'Approved' };
+        if (wf === 'Rejected') return { bg: '#c0392b', clr: '#fff', border: 'none', icon: '<i class="fas fa-times-circle mr-1"></i>', label: 'Rejected' };
+        if (wf === 'Leave Initiated' || wf === 'Submitted' || wf === 'InProgress') return { bg: '#2563eb', clr: '#fff', border: 'none', icon: '<i class="fas fa-paper-plane mr-1"></i>', label: 'Leave Initiated' };
+        if (wf === 'PendingResubmission') return { bg: '#e67e22', clr: '#fff', border: 'none', icon: '<i class="fas fa-redo mr-1"></i>', label: 'Returned' };
+        if (wf === 'Cancelled') return { bg: '#7f8c8d', clr: '#fff', border: 'none', icon: '', label: 'Cancelled' };
+        return { bg: '#ecf0f1', clr: '#555', border: '1px solid #d5dbdb', icon: '', label: 'Not Submitted' };
+    }
+
+    function escLvHtml(s) {
+        if (s === null || s === undefined) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function initLeaveTypeFilter() {
+        var types = {};
+        (LEAVE_REGISTER_DATA || []).forEach(function (r) {
+            if (r.LvTyp) types[r.LvTyp] = true;
+        });
+        var $sel = $('#selLvTypeFilter');
+        Object.keys(types).sort().forEach(function (t) {
+            $sel.append('<option value="' + escLvHtml(t) + '">' + escLvHtml(t) + '</option>');
+        });
+    }
+
+    function applyLeaveGridFiltersAndRender() {
+        var q = ($('#txtLvSearch').val() || '').toLowerCase().trim();
+        var typ = $('#selLvTypeFilter').val() || '';
+        var stat = $('#selLvStatusFilter').val() || '';
+
+        var rows = (LEAVE_REGISTER_DATA || []).filter(function (r) {
+            if (typ && (r.LvTyp || '') !== typ) return false;
+            var wfLabel = getWfBadgeInfo(r.WfStat).label;
+            if (stat && wfLabel !== stat) return false;
+            if (q) {
+                var hay = ((r.Emp_Id || '') + ' ' + (r.Full_Name || '') + ' ' + (r.LvTyp || '') + ' ' + wfLabel + ' ' + (r.LvYear || '') + ' ' + (r.Incident || '')).toLowerCase();
+                if (hay.indexOf(q) < 0) return false;
+            }
+            return true;
+        });
+
+        var sf = lvState.sortField;
+        var dir = lvState.sortDir === 'asc' ? 1 : -1;
+        rows.sort(function (a, b) {
+            var va = a[sf], vb = b[sf];
+            if (sf === 'StDate' || sf === 'EndDate' || sf === 'CrtDateTime') {
+                var ta = va ? new Date(va).getTime() : 0;
+                var tb = vb ? new Date(vb).getTime() : 0;
+                return (ta - tb) * dir;
+            }
+            va = (va === null || va === undefined) ? '' : String(va).toLowerCase();
+            vb = (vb === null || vb === undefined) ? '' : String(vb).toLowerCase();
+            if (va < vb) return -1 * dir;
+            if (va > vb) return 1 * dir;
+            return 0;
+        });
+
+        lvState.filtered = rows;
+        var total = rows.length;
+        var totalPages = Math.max(1, Math.ceil(total / lvState.pageSize));
+        if (lvState.page > totalPages) lvState.page = totalPages;
+        if (lvState.page < 1) lvState.page = 1;
+
+        var startIdx = (lvState.page - 1) * lvState.pageSize;
+        var pageRows = rows.slice(startIdx, startIdx + lvState.pageSize);
+
+        renderDesktopTable(pageRows);
+        renderMobileCards(pageRows);
+        renderPagination(total, startIdx, pageRows.length, totalPages);
+    }
+
+    function buildActionButtonsHtml(r, isMobile) {
+        var wf = r.WfStat || '';
+        var isDraft = (!wf || wf === '' || wf === 'Draft');
+        var pad = isMobile ? '5px 12px' : '4px 10px';
+        var fz = isMobile ? '0.78rem' : '11px';
+
+        var primaryAction = isDraft
+            ? '<button type="button" class="btn btn-sm btn-wf-submit" data-lvid="' + r.LvId + '" data-emp="' + escLvHtml(r.Full_Name) + '" data-lvtyp="' + escLvHtml(r.LvTyp) + '" data-days="' + r.Days + '" title="Submit to Approval Workflow" style="background:#540033;color:#fff;border:none;padding:' + pad + ';border-radius:5px;font-size:' + fz + ';font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-paper-plane" style="pointer-events:none;"></i> Submit</button>'
+            : '<button type="button" class="btn btn-sm btn-wf-timeline" data-lvid="' + r.LvId + '" title="View Approval Timeline" style="border:1px solid #540033;color:#540033;background:#fff;padding:' + pad + ';border-radius:5px;font-size:' + fz + ';font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-stream" style="color:#540033;pointer-events:none;"></i> Leave Status</button>';
+
+        var editBtn = CAN_EDIT_LEAVE
+            ? '<a href="#" class="org-action-btn org-action-edit" onclick="editFunc(' + r.LvId + '); return false;" title="Edit"><i class="fas fa-pen"></i></a>'
+            : '';
+        var delBtn = (CAN_CANCEL_LEAVE && wf !== 'Cancelled')
+            ? '<a href="#" class="org-action-btn org-action-delete" onclick="deleteFunc(' + r.LvId + '); return false;" title="Cancel Leave"><i class="fas fa-ban"></i></a>'
+            : '';
+
+        return '<div class="d-flex align-items-center justify-content-center" style="gap:5px;">' + primaryAction + editBtn + delBtn + '</div>';
+    }
+
+    function renderDesktopTable(rows) {
+        var $tbody = $('#tblLeaveRegisterBody');
+        if (!rows.length) {
+            $tbody.html('<tr><td colspan="5" class="text-center py-5 text-muted"><i class="fas fa-calendar-times fa-2x mb-2 d-block opacity-50"></i>No leave records match your filters.</td></tr>');
+            return;
+        }
+        var html = '';
+        rows.forEach(function (r) {
+            var b = getWfBadgeInfo(r.WfStat);
+            var wfBadge = (r.WfStat === 'Cancelled')
+                ? '<span class="badge" style="background:' + b.bg + ';color:' + b.clr + ';padding:6px 10px;border-radius:5px;font-size:11px;white-space:nowrap;">' + b.label + '</span>'
+                : '<button type="button" class="btn btn-sm p-0 border-0 bg-transparent btn-wf-timeline" data-lvid="' + r.LvId + '" onclick="viewWorkflowTimeline(' + r.LvId + ', event)" title="Click to view Approval Timeline">' +
+                    '<span class="badge" style="background:' + b.bg + ';color:' + b.clr + ';border:' + b.border + ';padding:6px 10px;border-radius:5px;font-size:11px;white-space:nowrap;cursor:pointer;">' + b.icon + b.label + '</span>' +
+                  '</button>';
+
+            html += '<tr>' +
+                '<td>' +
+                    '<div class="lv-emp-cell">' +
+                        '<span class="lv-emp-name">' + escLvHtml(r.Full_Name) + '</span>' +
+                        '<div class="lv-emp-meta"><span class="lv-emp-id-pill"><i class="fas fa-id-badge mr-1"></i>' + escLvHtml(r.Emp_Id) + '</span><span class="lv-inc-tag">#' + escLvHtml(r.Incident) + '</span></div>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' +
+                    '<div class="lv-period-cell">' +
+                        '<div class="lv-period-top">' +
+                            '<span class="lv-type-pill ' + getLvTypeCss(r.LvTyp) + '">' + escLvHtml(r.LvTyp) + '</span>' +
+                            '<span class="lv-days-pill">' + escLvHtml(r.Days) + ' Day' + (r.Days == 1 ? '' : 's') + '</span>' +
+                            '<span class="lv-year-tag">' + escLvHtml(r.LvYear) + '</span>' +
+                        '</div>' +
+                        '<div class="lv-date-strip"><i class="far fa-calendar-alt"></i><span>' + escLvHtml(fmtLvDate(r.StDate)) + '</span><span class="lv-date-arrow">&rarr;</span><span>' + escLvHtml(fmtLvDate(r.EndDate)) + '</span></div>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' +
+                    '<div class="lv-bal-cell">' +
+                        '<div class="lv-bal-row"><span class="lv-avbl-chip" title="Available days at time of request">Avbl: ' + escLvHtml(r.CurrAvblDays) + 'd</span><span class="lv-stat-chip">' + escLvHtml(r.Stat) + '</span></div>' +
+                        '<span class="lv-created-txt"><i class="far fa-clock mr-1"></i>' + escLvHtml(fmtLvDate(r.CrtDateTime)) + '</span>' +
+                    '</div>' +
+                '</td>' +
+                '<td class="text-center">' + wfBadge + '</td>' +
+                '<td class="text-center">' + buildActionButtonsHtml(r, false) + '</td>' +
+            '</tr>';
+        });
+        $tbody.html(html);
+    }
+
+    function renderMobileCards(rows) {
+        var $container = $('#mobileLeaveCardsContainer');
+        if (!rows.length) {
+            $container.html('<div class="text-center text-muted py-4 small"><i class="fas fa-calendar-times fa-2x mb-2 d-block opacity-50"></i>No leave records match your filters.</div>');
+            return;
+        }
+        var html = '';
+        rows.forEach(function (r) {
+            var b = getWfBadgeInfo(r.WfStat);
+            html += '<div class="lv-mobile-card">' +
+                '<div class="lv-mobile-card-hdr">' +
+                    '<div class="lv-emp-cell">' +
+                        '<span class="lv-emp-name">' + escLvHtml(r.Full_Name) + '</span>' +
+                        '<div class="lv-emp-meta"><span class="lv-emp-id-pill"><i class="fas fa-id-badge mr-1"></i>' + escLvHtml(r.Emp_Id) + '</span><span class="lv-inc-tag">#' + escLvHtml(r.Incident) + '</span></div>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-sm p-0 border-0 bg-transparent btn-wf-timeline" data-lvid="' + r.LvId + '" onclick="viewWorkflowTimeline(' + r.LvId + ', event)">' +
+                        '<span class="badge" style="background:' + b.bg + ';color:' + b.clr + ';border:' + b.border + ';padding:5px 9px;border-radius:5px;font-size:0.72rem;white-space:nowrap;">' + b.icon + b.label + '</span>' +
+                    '</button>' +
+                '</div>' +
+                '<div class="lv-mobile-period-box">' +
+                    '<div class="lv-period-top mb-2">' +
+                        '<span class="lv-type-pill ' + getLvTypeCss(r.LvTyp) + '">' + escLvHtml(r.LvTyp) + '</span>' +
+                        '<span class="lv-days-pill">' + escLvHtml(r.Days) + ' Day' + (r.Days == 1 ? '' : 's') + '</span>' +
+                        '<span class="lv-year-tag">' + escLvHtml(r.LvYear) + '</span>' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:6px;">' +
+                        '<div class="lv-date-strip"><i class="far fa-calendar-alt"></i><span>' + escLvHtml(fmtLvDate(r.StDate)) + '</span><span class="lv-date-arrow">&rarr;</span><span>' + escLvHtml(fmtLvDate(r.EndDate)) + '</span></div>' +
+                        '<div class="lv-bal-row"><span class="lv-avbl-chip">Avbl: ' + escLvHtml(r.CurrAvblDays) + 'd</span></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="lv-mobile-footer">' +
+                    '<span class="lv-created-txt"><i class="far fa-clock mr-1"></i>' + escLvHtml(fmtLvDate(r.CrtDateTime)) + '</span>' +
+                    buildActionButtonsHtml(r, true) +
+                '</div>' +
+            '</div>';
+        });
+        $container.html(html);
+    }
+
+    function renderPagination(total, startIdx, count, totalPages) {
+        var $summary = $('#lvGridRecordSummary');
+        var $btns = $('#lvGridPageButtons');
+        if (total === 0) {
+            $summary.text('0 records');
+            $btns.empty();
+            return;
+        }
+        $summary.text('Showing ' + (startIdx + 1) + '–' + (startIdx + count) + ' of ' + total + ' records (Page ' + lvState.page + ' of ' + totalPages + ')');
+
+        var html = '<button type="button" class="lv-page-btn" ' + (lvState.page <= 1 ? 'disabled' : '') + ' onclick="goToLvPage(1)">&laquo;</button>';
+        html += '<button type="button" class="lv-page-btn" ' + (lvState.page <= 1 ? 'disabled' : '') + ' onclick="goToLvPage(' + (lvState.page - 1) + ')">&lsaquo;</button>';
+
+        var startP = Math.max(1, lvState.page - 2);
+        var endP = Math.min(totalPages, startP + 4);
+        if (endP - startP < 4) startP = Math.max(1, endP - 4);
+        for (var p = startP; p <= endP; p++) {
+            html += '<button type="button" class="lv-page-btn ' + (p === lvState.page ? 'active' : '') + '" onclick="goToLvPage(' + p + ')">' + p + '</button>';
+        }
+
+        html += '<button type="button" class="lv-page-btn" ' + (lvState.page >= totalPages ? 'disabled' : '') + ' onclick="goToLvPage(' + (lvState.page + 1) + ')">&rsaquo;</button>';
+        html += '<button type="button" class="lv-page-btn" ' + (lvState.page >= totalPages ? 'disabled' : '') + ' onclick="goToLvPage(' + totalPages + ')">&raquo;</button>';
+        $btns.html(html);
+    }
+
+    function goToLvPage(p) {
+        lvState.page = p;
+        applyLeaveGridFiltersAndRender();
+    }
+
+    function onLvFilterChange() {
+        lvState.page = 1;
+        applyLeaveGridFiltersAndRender();
+    }
+
+    function onLvPageSizeChange() {
+        lvState.pageSize = parseInt($('#selLvPageSize').val(), 10) || 12;
+        lvState.page = 1;
+        applyLeaveGridFiltersAndRender();
+    }
+
+    function sortLeaveGrid(field) {
+        if (lvState.sortField === field) {
+            lvState.sortDir = lvState.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            lvState.sortField = field;
+            lvState.sortDir = (field === 'CrtDateTime' || field === 'StDate') ? 'desc' : 'asc';
+        }
+        $('[id^="sortIcon_"]').attr('class', 'fas fa-sort ml-1 opacity-75');
+        $('#sortIcon_' + field).attr('class', 'fas fa-sort-' + (lvState.sortDir === 'asc' ? 'up' : 'down') + ' ml-1');
+        applyLeaveGridFiltersAndRender();
+    }
+
+    function exportLeaveRegisterCsv() {
+        var rows = lvState.filtered || [];
+        var headers = ['Employee Id', 'Name', 'Leave Type', 'Year', 'Incident No.', 'Start Date', 'End Date', 'No. of Days', 'Available Days', 'Status', 'Leave Created Date', 'Workflow Status'];
+        var csv = [headers.join(',')];
+        rows.forEach(function (r) {
+            var line = [
+                r.Emp_Id || '',
+                r.Full_Name || '',
+                r.LvTyp || '',
+                r.LvYear || '',
+                r.Incident || '',
+                fmtLvDateCsv(r.StDate),
+                fmtLvDateCsv(r.EndDate),
+                r.Days || 0,
+                r.CurrAvblDays || 0,
+                r.Stat || '',
+                fmtLvDateCsv(r.CrtDateTime),
+                getWfBadgeInfo(r.WfStat).label
+            ].map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; });
+            csv.push(line.join(','));
+        });
+        var blob = new Blob(['\uFEFF' + csv.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Leave_Register_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    $(function () {
+        initLeaveTypeFilter();
+        applyLeaveGridFiltersAndRender();
+    });
 
     var createFunc = function () {
         var url = "/Leave/HrLvRegister/CreateNew";
@@ -881,111 +1491,6 @@
 
 
 <script>
-    function toolbarClick(args) {
-        var gridObj = document.getElementById("Grid").ej2_instances[0];
-
-        if (args.item.id === 'Grid_excelexport') {
-            gridObj.excelExport();
-        }
-    }
-</script>
-
-@*<script>
-    //Date Range Search for Created Date//
-    var flValInput;
-    var daterangepicker;
-    function loadFormattings() {
-        var grid = document.getElementsByClassName('e-grid')[0].ej2_instances[0];
-        this.columns[5].format = { type: 'date', format: 'dd/MM/yyyy' };
-        this.columns[6].format = { type: 'date', format: 'dd/MM/yyyy' };        
-       
-    }
-</script>*@
-
-<script>
-    //Date Range Search for StDate And EndDate//
-    var flValInput;
-    var daterangepicker;
-    function loadFormattings() {
-        var grid = document.getElementsByClassName('e-grid')[0].ej2_instances[0];
-        this.columns[5].format = { type: 'date', format: 'dd/MM/yyyy' };
-        this.columns[6].format = { type: 'date', format: 'dd/MM/yyyy' };
-        
-
-
-        this.columns[5].filter = {
-            type: "Menu",
-            ui: {
-                create: (args) => {
-                    flValInput = ej.base.createElement('input', { className: 'e-input' });
-                    args.target.appendChild(flValInput);
-                },
-                write: (args) => {
-
-                    daterangepicker = new ej.calendars.DateRangePicker({
-                        change: function (e) {
-                            var target = e.element;
-
-                            if (e.value) {
-                                startDate = e.value[0];
-                                endDate = e.value[1];
-                                (startDate.toDateString() === endDate.toDateString()) ? customFilter = false : customFilter = true;
-                                (startDate.toDateString() === endDate.toDateString()) ? grid.filterByColumn('StDate', 'equal', startDate) : grid.filterByColumn('StDate', 'greaterthan', startDate);
-
-                            }
-                            else {
-                                grid.filterSettings.columns = [];
-                                grid.removeFilteredColsByField(target.id);
-                            }
-                        },
-                    });
-                    daterangepicker.appendTo(flValInput);
-                }
-            },
-        };
-
-        this.columns[6].filter = {
-            type: "Menu",
-            ui: {
-                create: (args) => {
-                    flValInput = ej.base.createElement('input', { className: 'e-input' });
-                    args.target.appendChild(flValInput);
-                },
-                write: (args) => {
-
-                    daterangepicker = new ej.calendars.DateRangePicker({
-                        change: function (e) {
-                            var target = e.element;
-
-                            if (e.value) {
-                                startDate = e.value[0];
-                                endDate = e.value[1];
-                                (startDate.toDateString() === endDate.toDateString()) ? customFilter = false : customFilter = true;
-                                (startDate.toDateString() === endDate.toDateString()) ? grid.filterByColumn('EndDate', 'equal', startDate) : grid.filterByColumn('EndDate', 'greaterthan', startDate);
-
-                            }
-                            else {
-                                grid.filterSettings.columns = [];
-                                grid.removeFilteredColsByField(target.id);
-                            }
-                        },
-                    });
-                    daterangepicker.appendTo(flValInput);
-                }
-            },
-        };
-
-    }
-</script>
-
-
-<script>
-    function rowDataBound(args) {
-        if (args.data.LvTyp === "Annual") {
-            btnRjnDiv.style.display="none";
-        }
-    }
-
     var loggedInEmpSysId = @(ViewBag.CurrentEmpSysId != null && (int)ViewBag.CurrentEmpSysId > 0 ? (int)ViewBag.CurrentEmpSysId : 1);
     var currentBalanceEmpSysId = loggedInEmpSysId;
 
