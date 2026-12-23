@@ -3812,5 +3812,109 @@ ORDER BY ISNULL(e.Srt_Ord, 9999), e.Emp_Id";
             _hrmContext.SaveChanges();
         }
         #endregion
+
+        #region Employee Self-Service Past Payslips
+        public class EmployeePayslipPeriodView
+        {
+            public int EftYear { get; set; }
+            public int EftMonth { get; set; }
+            public string PeriodText { get; set; }
+            public string PayDateText { get; set; }
+            public decimal BasicSalary { get; set; }
+            public decimal GrossSalary { get; set; }
+            public decimal TotalDeductions { get; set; }
+            public decimal NetSalary { get; set; }
+        }
+
+        public List<EmployeePayslipPeriodView> GetEmployeeAvailablePayslipPeriods(int empSysId, int entId, int minYear = 2026, int minMonth = 11)
+        {
+            var list = new List<EmployeePayslipPeriodView>();
+            if (empSysId <= 0) return list;
+
+            try
+            {
+                var conn = _hrmContext.Database.GetDbConnection();
+                bool shouldClose = conn.State != System.Data.ConnectionState.Open;
+                if (shouldClose) conn.Open();
+
+                try
+                {
+                    string sql = @"
+;WITH EligibleHdr AS (
+    SELECT Prc_Id, Eft_Year, Eft_Month, Prc_Stat,
+           ROW_NUMBER() OVER (PARTITION BY Eft_Year, Eft_Month ORDER BY Prc_Id DESC) AS rn
+    FROM HR_PrSlryPrcHdr
+    WHERE Ent_Id = @EntId
+      AND (Wf_Stat = 'Approved' OR Prc_Stat = 3)
+      AND (Eft_Year > @MinYr OR (Eft_Year = @MinYr AND Eft_Month >= @MinMnt))
+),
+AllDtl AS (
+    SELECT h.Eft_Year, h.Eft_Month, d.Prc_Id, d.Prc_Rvsn,
+           ISNULL(d.Basic, 0) AS BasicSalary,
+           ISNULL(d.Basic + d.HR_Alwnc + d.Trns_Alwnc + d.TRA + d.Pstn_Alwnc + d.Med_Alwnc + d.Mob_Alwnc + d.Proj_Alwnc + d.Spc_Alwnc + d.Incntv_Amt + d.Prfm_Alwnc + d.Othr_Alwnc + ROUND(d.Othr_Pmt, 0) + ROUND(d.Ot_Amt, 0) + d.Bonus_Amt + d.AirTckt_Fee + d.Anl_Lv_Enchmnt, 0) AS GrossSalary,
+           ISNULL(d.Slry_Adv + d.Stf_Ln_Pmt + ROUND(d.Np_Amt, 0) + ROUND(d.Othr_Rcvry, 0), 0) AS TotalDeductions
+    FROM EligibleHdr h
+    INNER JOIN HR_PrSlryPrcDtl_Actv d ON d.Prc_Id = h.Prc_Id
+    WHERE h.rn = 1 AND h.Prc_Stat <> 3 AND d.Emp_Sys_Id = @EmpSysId AND d.Rec_Stat = 1
+
+    UNION ALL
+
+    SELECT h.Eft_Year, h.Eft_Month, d.Prc_Id, d.Prc_Rvsn,
+           ISNULL(d.Basic, 0) AS BasicSalary,
+           ISNULL(d.Basic + d.HR_Alwnc + d.Trns_Alwnc + d.TRA + d.Pstn_Alwnc + d.Med_Alwnc + d.Mob_Alwnc + d.Proj_Alwnc + d.Spc_Alwnc + d.Incntv_Amt + d.Prfm_Alwnc + d.Othr_Alwnc + ROUND(d.Othr_Pmt, 0) + ROUND(d.Ot_Amt, 0) + d.Bonus_Amt + d.AirTckt_Fee + d.Anl_Lv_Enchmnt, 0) AS GrossSalary,
+           ISNULL(d.Slry_Adv + d.Stf_Ln_Pmt + ROUND(d.Np_Amt, 0) + ROUND(d.Othr_Rcvry, 0), 0) AS TotalDeductions
+    FROM EligibleHdr h
+    INNER JOIN HR_PrSlryPrcDtl_Psv d ON d.Prc_Id = h.Prc_Id
+    WHERE h.rn = 1 AND h.Prc_Stat = 3 AND d.Emp_Sys_Id = @EmpSysId AND d.Rec_Stat = 1
+),
+Ranked AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY Eft_Year, Eft_Month ORDER BY Prc_Rvsn DESC) AS rvn
+    FROM AllDtl
+)
+SELECT Eft_Year, Eft_Month, BasicSalary, GrossSalary, TotalDeductions, (GrossSalary - TotalDeductions) AS NetSalary
+FROM Ranked
+WHERE rvn = 1
+ORDER BY Eft_Year DESC, Eft_Month DESC;";
+
+                    using var cmd = conn.CreateCommand();
+                    cmd.CommandText = sql;
+
+                    var pEmp = cmd.CreateParameter(); pEmp.ParameterName = "@EmpSysId"; pEmp.Value = empSysId; cmd.Parameters.Add(pEmp);
+                    var pEnt = cmd.CreateParameter(); pEnt.ParameterName = "@EntId"; pEnt.Value = entId; cmd.Parameters.Add(pEnt);
+                    var pYr = cmd.CreateParameter(); pYr.ParameterName = "@MinYr"; pYr.Value = minYear; cmd.Parameters.Add(pYr);
+                    var pMn = cmd.CreateParameter(); pMn.ParameterName = "@MinMnt"; pMn.Value = minMonth; cmd.Parameters.Add(pMn);
+
+                    using var rdr = cmd.ExecuteReader();
+                    while (rdr.Read())
+                    {
+                        int yr = Convert.ToInt32(rdr["Eft_Year"]);
+                        int mn = Convert.ToInt32(rdr["Eft_Month"]);
+                        var dt = new DateTime(yr, mn, 1);
+                        list.Add(new EmployeePayslipPeriodView
+                        {
+                            EftYear = yr,
+                            EftMonth = mn,
+                            PeriodText = dt.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                            PayDateText = dt.AddMonths(1).ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                            BasicSalary = Convert.ToDecimal(rdr["BasicSalary"]),
+                            GrossSalary = Convert.ToDecimal(rdr["GrossSalary"]),
+                            TotalDeductions = Convert.ToDecimal(rdr["TotalDeductions"]),
+                            NetSalary = Convert.ToDecimal(rdr["NetSalary"])
+                        });
+                    }
+                }
+                finally
+                {
+                    if (shouldClose) conn.Close();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[GetEmployeeAvailablePayslipPeriods ERROR]: {ex.Message}");
+            }
+
+            return list;
+        }
+        #endregion
     }
 }

@@ -323,6 +323,36 @@
     }
 
     /* Custom Modern Leave Register Grid */
+    .lv-cycle-bar {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0.6rem 0.85rem;
+        margin-bottom: 0.85rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+    }
+    .lv-cycle-btn {
+        border-radius: 8px !important;
+        font-size: 0.8rem !important;
+        font-weight: 600 !important;
+        padding: 0.3rem 0.72rem !important;
+        transition: all 0.15s ease;
+    }
+    .lv-cycle-btn-current {
+        color: #540033 !important;
+        border-color: #540033 !important;
+        background: #ffffff !important;
+    }
+    .lv-cycle-btn-current:hover,
+    .lv-cycle-btn-current.active {
+        background: #540033 !important;
+        color: #ffffff !important;
+        border-color: #540033 !important;
+    }
     .lv-grid-toolbar {
         display: flex;
         flex-wrap: wrap;
@@ -467,6 +497,39 @@
 
             <div class="card mb-4">
                 <div class="card-body">
+                    <!-- Quick Cycle & Date Range Filter Bar (21st prev month – 20th current month) -->
+                    <div class="lv-cycle-bar">
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 0.45rem;">
+                            <span class="small font-weight-bold" style="color:#540033; white-space:nowrap;">Quick Cycle:</span>
+                            <button type="button" id="btnLvPrevCycle" class="btn btn-sm btn-outline-secondary lv-cycle-btn" onclick="shiftLvCycle(-1)">
+                                <i class="fas fa-chevron-left mr-1"></i>Prev Cycle
+                            </button>
+                            <button type="button" id="btnLvCurrentCycle" class="btn btn-sm btn-outline-primary lv-cycle-btn lv-cycle-btn-current active" onclick="resetLvToCurrentCycle()">
+                                Current Cycle
+                            </button>
+                            <button type="button" id="btnLvNextCycle" class="btn btn-sm btn-outline-secondary lv-cycle-btn" onclick="shiftLvCycle(1)">
+                                Next Cycle<i class="fas fa-chevron-right ml-1"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                            <div class="input-group input-group-sm" style="width: auto;">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text bg-white font-weight-bold text-secondary" style="font-size:0.76rem;">From</span>
+                                </div>
+                                <input type="date" id="txtLvFromDate" class="form-control form-control-sm" onchange="onLvDateFilterChange();" style="min-width: 138px;" />
+                            </div>
+                            <div class="input-group input-group-sm" style="width: auto;">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text bg-white font-weight-bold text-secondary" style="font-size:0.76rem;">To</span>
+                                </div>
+                                <input type="date" id="txtLvToDate" class="form-control form-control-sm" onchange="onLvDateFilterChange();" style="min-width: 138px;" />
+                            </div>
+                            <button type="button" id="btnLvAllDates" class="btn btn-sm btn-outline-secondary lv-cycle-btn" onclick="clearLvDateFilter();" title="Clear date filter to show all leave records">
+                                <i class="fas fa-times mr-1"></i>All Dates
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Unified Filter & Export Toolbar -->
                     <div class="lv-grid-toolbar">
                         <div class="lv-grid-filters">
@@ -487,6 +550,11 @@
                                 <option value="Rejected">Rejected</option>
                                 <option value="Returned">Returned</option>
                                 <option value="Cancelled">Cancelled</option>
+                            </select>
+                            <select id="selLvWorkTypeFilter" class="form-control form-control-sm" style="width: auto; min-width: 145px;" onchange="onLvFilterChange();">
+                                <option value="">All Work Types</option>
+                                <option value="In-House">In-House</option>
+                                <option value="Out-Source">Out-Source</option>
                             </select>
                         </div>
                         <div class="d-flex align-items-center" style="gap: 8px;">
@@ -1079,15 +1147,105 @@
         });
     }
 
+    function fmtLvIsoDate(d) {
+        var year = d.getFullYear();
+        var month = ('0' + (d.getMonth() + 1)).slice(-2);
+        var day = ('0' + d.getDate()).slice(-2);
+        return year + '-' + month + '-' + day;
+    }
+
+    function parseLvIsoDateOnly(val) {
+        if (!val) return null;
+        var s = String(val);
+        var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return m[1] + '-' + m[2] + '-' + m[3];
+        var d = new Date(val);
+        if (isNaN(d.getTime())) return null;
+        return fmtLvIsoDate(d);
+    }
+
+    function getCurrentCycleRange() {
+        var today = new Date();
+        var fromDate, toDate;
+        if (today.getDate() <= 20) {
+            fromDate = new Date(today.getFullYear(), today.getMonth() - 1, 21);
+            toDate = new Date(today.getFullYear(), today.getMonth(), 20);
+        } else {
+            fromDate = new Date(today.getFullYear(), today.getMonth(), 21);
+            toDate = new Date(today.getFullYear(), today.getMonth() + 1, 20);
+        }
+        return { from: fmtLvIsoDate(fromDate), to: fmtLvIsoDate(toDate) };
+    }
+
+    function updateCycleButtonStates() {
+        var curFrom = $('#txtLvFromDate').val() || '';
+        var curTo = $('#txtLvToDate').val() || '';
+        var current = getCurrentCycleRange();
+        var isCurrent = (curFrom === current.from && curTo === current.to);
+        var isAll = (!curFrom && !curTo);
+        $('#btnLvCurrentCycle').toggleClass('active', isCurrent);
+        $('#btnLvAllDates').toggleClass('active', isAll);
+    }
+
+    function resetLvToCurrentCycle() {
+        var current = getCurrentCycleRange();
+        $('#txtLvFromDate').val(current.from);
+        $('#txtLvToDate').val(current.to);
+        updateCycleButtonStates();
+        onLvFilterChange();
+    }
+
+    function shiftLvCycle(direction) {
+        var fromVal = $('#txtLvFromDate').val();
+        var baseFrom;
+        if (fromVal) {
+            var parts = fromVal.split('-');
+            baseFrom = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        } else {
+            var cur = getCurrentCycleRange();
+            var cp = cur.from.split('-');
+            baseFrom = new Date(parseInt(cp[0], 10), parseInt(cp[1], 10) - 1, parseInt(cp[2], 10));
+        }
+        var newFrom = new Date(baseFrom.getFullYear(), baseFrom.getMonth() + direction, 21);
+        var newTo = new Date(newFrom.getFullYear(), newFrom.getMonth() + 1, 20);
+        $('#txtLvFromDate').val(fmtLvIsoDate(newFrom));
+        $('#txtLvToDate').val(fmtLvIsoDate(newTo));
+        updateCycleButtonStates();
+        onLvFilterChange();
+    }
+
+    function clearLvDateFilter() {
+        $('#txtLvFromDate').val('');
+        $('#txtLvToDate').val('');
+        updateCycleButtonStates();
+        onLvFilterChange();
+    }
+
+    function onLvDateFilterChange() {
+        updateCycleButtonStates();
+        onLvFilterChange();
+    }
+
     function applyLeaveGridFiltersAndRender() {
         var q = ($('#txtLvSearch').val() || '').toLowerCase().trim();
         var typ = $('#selLvTypeFilter').val() || '';
         var stat = $('#selLvStatusFilter').val() || '';
+        var wrkTyp = $('#selLvWorkTypeFilter').val() || '';
+        var fromIso = $('#txtLvFromDate').val() || '';
+        var toIso = $('#txtLvToDate').val() || '';
 
         var rows = (LEAVE_REGISTER_DATA || []).filter(function (r) {
             if (typ && (r.LvTyp || '') !== typ) return false;
+            if (wrkTyp && (r.WorkType || '') !== wrkTyp) return false;
             var wfLabel = getWfBadgeInfo(r.WfStat).label;
             if (stat && wfLabel !== stat) return false;
+            if (fromIso || toIso) {
+                var lvStart = parseLvIsoDateOnly(r.StDate);
+                var lvEnd = parseLvIsoDateOnly(r.EndDate) || lvStart;
+                if (!lvStart) return false;
+                if (fromIso && lvEnd < fromIso) return false;
+                if (toIso && lvStart > toIso) return false;
+            }
             if (q) {
                 var hay = ((r.Emp_Id || '') + ' ' + (r.Full_Name || '') + ' ' + (r.LvTyp || '') + ' ' + wfLabel + ' ' + (r.LvYear || '') + ' ' + (r.Incident || '')).toLowerCase();
                 if (hay.indexOf(q) < 0) return false;
@@ -1284,12 +1442,13 @@
 
     function exportLeaveRegisterCsv() {
         var rows = lvState.filtered || [];
-        var headers = ['Employee Id', 'Name', 'Leave Type', 'Year', 'Incident No.', 'Start Date', 'End Date', 'No. of Days', 'Available Days', 'Status', 'Leave Created Date', 'Workflow Status'];
+        var headers = ['Employee Id', 'Name', 'Work Type', 'Leave Type', 'Year', 'Incident No.', 'Start Date', 'End Date', 'No. of Days', 'Available Days', 'Status', 'Leave Created Date', 'Workflow Status'];
         var csv = [headers.join(',')];
         rows.forEach(function (r) {
             var line = [
                 r.Emp_Id || '',
                 r.Full_Name || '',
+                r.WorkType || '',
                 r.LvTyp || '',
                 r.LvYear || '',
                 r.Incident || '',
@@ -1306,7 +1465,10 @@
         var blob = new Blob(['\uFEFF' + csv.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'Leave_Register_' + new Date().toISOString().slice(0, 10) + '.csv';
+        var fromIso = $('#txtLvFromDate').val() || '';
+        var toIso = $('#txtLvToDate').val() || '';
+        var suffix = (fromIso && toIso) ? (fromIso + '_to_' + toIso) : new Date().toISOString().slice(0, 10);
+        a.download = 'Leave_Register_' + suffix + '.csv';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1314,7 +1476,7 @@
 
     $(function () {
         initLeaveTypeFilter();
-        applyLeaveGridFiltersAndRender();
+        resetLvToCurrentCycle();
     });
 
     var createFunc = function () {

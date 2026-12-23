@@ -153,6 +153,7 @@ namespace qHRM.Areas.Leave.Data
             public int? WfInstId { get; set; }
             public Guid? WfInstanceId { get; set; }
             public DateTime? CrtDateTime { get; set; }
+            public string WorkType { get; set; }
         }
 
         public IEnumerable<HrLvRegisterView> GetLeaveRegister(bool isSnglEmp, int empSysId, int? grpId = null)
@@ -213,6 +214,7 @@ namespace qHRM.Areas.Leave.Data
                     FirstName = x.emp != null ? x.emp.FirstName : "",
                     MdlName = x.emp != null ? x.emp.MdlName : "",
                     LastName = x.emp != null ? x.emp.LastName : "",
+                    WrktypId = x.emp != null ? x.emp.WrktypId : null,
                     LvTypName = x.lvtyp != null ? x.lvtyp.NameEng : ""
                 }).ToList();
 
@@ -264,7 +266,8 @@ namespace qHRM.Areas.Leave.Data
                         LvSdlId = x.lv.LvSdlId,
                         WfStat = effectiveWfStat,
                         WfInstId = x.lv.WfInstId,
-                        CrtDateTime = x.lv.CrtDateTime
+                        CrtDateTime = x.lv.CrtDateTime,
+                        WorkType = x.WrktypId == 2 ? "Out-Source" : "In-House"
                     };
                 }).OrderByDescending(o => o.CrtDateTime).ToList();
             }

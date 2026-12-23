@@ -359,12 +359,12 @@ namespace qHRM.Areas.Leave.Controllers
                             }
                         }
 
-                        // 3. EMERGENCY LEAVE VALIDATION: Max 30 days per application
-                        if (lvCode == "LV_EMG" || lvName.Contains("Emergency", StringComparison.OrdinalIgnoreCase))
+                        // 3. EMERGENCY LEAVE VALIDATION: Max 21 days per application
+                        if (lvCode.StartsWith("LV_EMG", StringComparison.OrdinalIgnoreCase) || lvName.Contains("Emergency", StringComparison.OrdinalIgnoreCase))
                         {
-                            if (hrLvRstr.Days > 30)
+                            if (hrLvRstr.Days > 21)
                             {
-                                return RedirectToAction(nameof(Index)).WithWarning("Leave Register", $"Emergency Leave is restricted to a maximum of 30 days per application. Requested: {hrLvRstr.Days} days.");
+                                return RedirectToAction(nameof(Index)).WithWarning("Leave Register", $"Emergency Leave is restricted to a maximum of 21 days per application. Requested: {hrLvRstr.Days} days.");
                             }
                         }
 
@@ -1622,7 +1622,7 @@ namespace qHRM.Areas.Leave.Controllers
 
                 bool isSick = code == "LV_SICK" || name.Contains("Sick", StringComparison.OrdinalIgnoreCase);
                 bool isCasual = code == "LV_CSL" || name.Contains("Casual", StringComparison.OrdinalIgnoreCase);
-                bool isEmergency = code == "LV_EMG" || name.Contains("Emergency", StringComparison.OrdinalIgnoreCase);
+                bool isEmergency = code.StartsWith("LV_EMG", StringComparison.OrdinalIgnoreCase) || name.Contains("Emergency", StringComparison.OrdinalIgnoreCase);
                 bool isHajj = code == "LV_HAJJ" || code == "LV_HAJ" || name.Contains("Hajj", StringComparison.OrdinalIgnoreCase);
                 bool isMaternity = code.Contains("MAT", StringComparison.OrdinalIgnoreCase) || name.Contains("Maternity", StringComparison.OrdinalIgnoreCase);
                 bool isAnnual = code == "LV_ANL" || name.Contains("Annual", StringComparison.OrdinalIgnoreCase);

@@ -203,6 +203,7 @@ namespace qHRM.Areas.Leave.Data
                     bool isAnnual = code == "LV_ANL" || name.Contains("Annual", StringComparison.OrdinalIgnoreCase);
                     bool isSick = code == "LV_SICK" || name.Contains("Sick", StringComparison.OrdinalIgnoreCase);
                     bool isCasual = code == "LV_CSL" || name.Contains("Casual", StringComparison.OrdinalIgnoreCase);
+                    bool isEmergency = code.StartsWith("LV_EMG", StringComparison.OrdinalIgnoreCase) || name.Contains("Emergency", StringComparison.OrdinalIgnoreCase);
 
                     // Policy entitlement lookup
                     var policy = lt.HrLvPolicy?.FirstOrDefault(p => p.RecStat == 1);
@@ -360,6 +361,33 @@ namespace qHRM.Areas.Leave.Data
                             }
                         }
                     }
+                    else if (isEmergency)
+                    {
+                        // -------------------------------------------------------------
+                        // EMERGENCY LEAVE: Up to 21 days per application (no 0-balance snapshot block)
+                        // -------------------------------------------------------------
+                        cycleStart = new DateTime(year, 1, 1);
+                        cycleEnd = new DateTime(year, 12, 31);
+                        nextReset = new DateTime(year + 1, 1, 1);
+                        entitlement = 21.00m;
+                        accruedDays = 21.00m;
+
+                        approvedDays = allEmpLeaves
+                            .Where(l => l.LvTypId == lt.LvTypId &&
+                                        (l.LvYear == year || (l.StDate.Date >= cycleStart && l.StDate.Date <= cycleEnd)) &&
+                                        (l.RecStat == 2 || l.WfStat == "Approved"))
+                            .Sum(l => (decimal)l.Days);
+
+                        inProgressDays = allEmpLeaves
+                            .Where(l => l.LvTypId == lt.LvTypId &&
+                                        (l.LvYear == year || (l.StDate.Date >= cycleStart && l.StDate.Date <= cycleEnd)) &&
+                                        l.RecStat != 0 && l.RecStat != 2 && l.RecStat != 3 &&
+                                        l.WfStat != "Approved" && l.WfStat != "Rejected" && l.WfStat != "Cancelled")
+                            .Sum(l => (decimal)l.Days);
+
+                        remaining = 21.00m;
+                        formulaText = "Emergency Leave: Maximum 21 days per application (subject to approval).";
+                    }
                     else if (hasSnapshot)
                     {
                         // -------------------------------------------------------------
@@ -429,7 +457,7 @@ namespace qHRM.Areas.Leave.Data
                     }
 
                     // Available remaining balance (cannot be negative)
-                    if (!isAnnual)
+                    if (!isAnnual && !isEmergency)
                     {
                         remaining = Math.Max(0m, entitlement - approvedDays - inProgressDays);
                     }
@@ -489,12 +517,12 @@ namespace qHRM.Areas.Leave.Data
                     }
                     else if (code == "LV_EMG_PD" || code == "LV_EMG" || name.Contains("Emergency-Paid", StringComparison.OrdinalIgnoreCase))
                     {
-                        ruleNotice = "Emergency Leave (Paid, max 30 days, subject to approval)";
+                        ruleNotice = "Emergency Leave (Paid, max 21 days per application, subject to approval)";
                         badgeClass = "badge-info";
                     }
                     else if (code == "LV_EMG_UPD" || name.Contains("Emergency-Unpaid", StringComparison.OrdinalIgnoreCase))
                     {
-                        ruleNotice = "Emergency Leave (Unpaid / No-Pay, max 30 days)";
+                        ruleNotice = "Emergency Leave (Unpaid / No-Pay, max 21 days per application)";
                         badgeClass = "badge-secondary";
                     }
                     else if (code == "LV_ABS" || name.Contains("Absent", StringComparison.OrdinalIgnoreCase))
@@ -1151,6 +1179,8 @@ namespace qHRM.Areas.Leave.Data
                 return 14.00m;
             if (code == "LV_MTN" || code.Contains("MAT", StringComparison.OrdinalIgnoreCase) || name.Contains("Maternity", StringComparison.OrdinalIgnoreCase))
                 return 90.00m;
+            if (code.StartsWith("LV_EMG", StringComparison.OrdinalIgnoreCase) || name.Contains("Emergency", StringComparison.OrdinalIgnoreCase))
+                return 21.00m;
 
             return lt.ElgDays > 0 ? lt.ElgDays : 0;
         }

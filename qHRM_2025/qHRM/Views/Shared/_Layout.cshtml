@@ -201,6 +201,7 @@
                 string STF_LV_TKT = @HttpContextAccessor.HttpContext.Session.GetString("STF_LV_TKT");
                 string SLRY_APP = @HttpContextAccessor.HttpContext.Session.GetString("SLRY_APP");
                 string ENCSH_APP = @HttpContextAccessor.HttpContext.Session.GetString("ENCSH_APP");
+                string SLRY_MYSLP = @HttpContextAccessor.HttpContext.Session.GetString("SLRY_MYSLP");
 
                 //HR Letters//
                 string HRL_REQ = @HttpContextAccessor.HttpContext.Session.GetString("HRL_REQ");
@@ -493,6 +494,17 @@
                                 }
                             </div>
                         </div>
+                    </li>
+                }
+
+                <!-- Nav Item - My Payslips (Self-Service) -->
+                @if (SLRY_MYSLP != null)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link" asp-area="Payroll" asp-controller="HrSalSlip" asp-action="EmpViewIndex">
+                            <i class="fas fa-fw fa-file-invoice-dollar"></i>
+                            <span>My Payslips</span>
+                        </a>
                     </li>
                 }
 

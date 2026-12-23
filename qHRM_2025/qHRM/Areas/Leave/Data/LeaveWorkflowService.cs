@@ -725,13 +725,13 @@ namespace qHRM.Areas.Leave.Data
                 }
             }
 
-            // 3. EMERGENCY LEAVE: Restricted to maximum 30 days while applying
+            // 3. EMERGENCY LEAVE: Restricted to maximum 21 days while applying
             if (code.StartsWith("LV_EMG", StringComparison.OrdinalIgnoreCase) || name.Contains("Emergency", StringComparison.OrdinalIgnoreCase))
             {
-                if (leaveApp.Days > 30)
+                if (leaveApp.Days > 21)
                 {
                     throw new Exception(
-                        $"Emergency Leave is restricted to a maximum of 30 days per application. Requested: {leaveApp.Days} days.");
+                        $"Emergency Leave is restricted to a maximum of 21 days per application. Requested: {leaveApp.Days} days.");
                 }
             }
 

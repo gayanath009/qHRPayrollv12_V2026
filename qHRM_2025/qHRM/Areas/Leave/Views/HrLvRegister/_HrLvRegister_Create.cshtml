@@ -559,15 +559,15 @@
             return true;
         }
 
-        if (valid && !currentLeaveRuleInfo.isAnnual && reqDays > currentLeaveRuleInfo.availableBalance) {
+        if (valid && !currentLeaveRuleInfo.isAnnual && !currentLeaveRuleInfo.isEmergency && reqDays > currentLeaveRuleInfo.availableBalance) {
             valid = false;
             errMsg = "Requested leave (" + reqDays + " day(s)) exceeds available balance (" + currentLeaveRuleInfo.availableBalance + " day(s) remaining after active/in-progress applications).";
         } else if (valid && currentLeaveRuleInfo.isCasual && reqDays > 2) {
             valid = false;
             errMsg = "Casual Leave is restricted to a maximum of 2 consecutive days per request.";
-        } else if (valid && currentLeaveRuleInfo.isEmergency && reqDays > 30) {
+        } else if (valid && currentLeaveRuleInfo.isEmergency && reqDays > 21) {
             valid = false;
-            errMsg = "Emergency Leave is restricted to a maximum of 30 days per application.";
+            errMsg = "Emergency Leave is restricted to a maximum of 21 days per application.";
         } else if (valid && currentLeaveRuleInfo.isHajj && reqDays > 14) {
             valid = false;
             errMsg = "Hajj Leave is restricted to a maximum of 14 days.";

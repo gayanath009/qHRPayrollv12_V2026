@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using qHRM.Areas.Payroll.Models;
+using qHRM.SharedSysFuncs;
 using Syncfusion.Drawing;
 using Syncfusion.Pdf;
 using Syncfusion.Pdf.Graphics;
@@ -9,18 +12,31 @@ using Syncfusion.Pdf.Security;
 
 namespace qHRM.Areas.Payroll.Reports
 {
+    public class PaySlipEmployeeMeta
+    {
+        public string QatarId { get; set; }
+        public DateTime? JoinedDate { get; set; }
+        public string IbanNo { get; set; }
+        public DateTime? PayDate { get; set; }
+        public decimal? PaidDays { get; set; }
+        public decimal? LopDays { get; set; }
+    }
+
     public static class PaySlipPdfReport
     {
-        public static byte[] GeneratePaySlipPdf(IEnumerable<PrSalarySheetView> slips, string webRootPath, string customPeriod = null, string password = null)
+        public static byte[] GeneratePaySlipPdf(
+            IEnumerable<PrSalarySheetView> slips,
+            string webRootPath,
+            string customPeriod = null,
+            string password = null,
+            IDictionary<int, PaySlipEmployeeMeta> empMetaMap = null)
         {
             using (PdfDocument document = new PdfDocument())
             {
-                // Page settings: A4 Portrait, zero default margins so we control our coordinate space
                 document.PageSettings.Size = PdfPageSize.A4;
                 document.PageSettings.Orientation = PdfPageOrientation.Portrait;
                 document.PageSettings.Margins.All = 0;
 
-                // PDF document security (if password provided)
                 if (!string.IsNullOrWhiteSpace(password))
                 {
                     document.Security.KeySize = PdfEncryptionKeySize.Key256BitRevision6;
@@ -57,177 +73,359 @@ namespace qHRM.Areas.Payroll.Reports
                     catch { }
                 }
 
-                // Fonts (increased by 1 size across the pay slip)
-                PdfFont fontTitle = new PdfStandardFont(PdfFontFamily.Helvetica, 17, PdfFontStyle.Regular);
-                PdfFont fontPeriod = new PdfStandardFont(PdfFontFamily.Helvetica, 11, PdfFontStyle.Regular);
-                PdfFont fontEmpInfo = new PdfStandardFont(PdfFontFamily.Helvetica, 11, PdfFontStyle.Regular);
-                PdfFont fontEmpInfoBold = new PdfStandardFont(PdfFontFamily.Helvetica, 11, PdfFontStyle.Bold);
-                
-                PdfFont fontTableHdr = new PdfStandardFont(PdfFontFamily.Helvetica, 10.5f, PdfFontStyle.Bold);
-                PdfFont fontTableSubHdr = new PdfStandardFont(PdfFontFamily.Helvetica, 10.5f, PdfFontStyle.Bold | PdfFontStyle.Italic);
-                PdfFont fontTableRow = new PdfStandardFont(PdfFontFamily.Helvetica, 10f, PdfFontStyle.Regular);
-                PdfFont fontTableRowBold = new PdfStandardFont(PdfFontFamily.Helvetica, 10.5f, PdfFontStyle.Bold);
-                
-                PdfFont fontFootBold = new PdfStandardFont(PdfFontFamily.Helvetica, 9.5f, PdfFontStyle.Bold);
-                PdfFont fontFootItalic = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Italic);
+                // Typography
+                PdfFont fontCompany = new PdfStandardFont(PdfFontFamily.Helvetica, 13.5f, PdfFontStyle.Bold);
+                PdfFont fontAddress = new PdfStandardFont(PdfFontFamily.Helvetica, 8.2f, PdfFontStyle.Regular);
+                PdfFont fontPeriodLbl = new PdfStandardFont(PdfFontFamily.Helvetica, 8.5f, PdfFontStyle.Regular);
+                PdfFont fontPeriodVal = new PdfStandardFont(PdfFontFamily.Helvetica, 11.5f, PdfFontStyle.Bold);
 
-                // Brushes & Pens
+                PdfFont fontSectionHdr = new PdfStandardFont(PdfFontFamily.Helvetica, 8.2f, PdfFontStyle.Bold);
+                PdfFont fontLabel = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Regular);
+                PdfFont fontValue = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Regular);
+                PdfFont fontValueBold = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Bold);
+
+                PdfFont fontNetHero = new PdfStandardFont(PdfFontFamily.Helvetica, 16.5f, PdfFontStyle.Bold);
+                PdfFont fontNetSub = new PdfStandardFont(PdfFontFamily.Helvetica, 8.5f, PdfFontStyle.Regular);
+
+                PdfFont fontTblHdr = new PdfStandardFont(PdfFontFamily.Helvetica, 8.5f, PdfFontStyle.Bold);
+                PdfFont fontTblRow = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Regular);
+                PdfFont fontTblAmt = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Bold);
+                PdfFont fontTblTotal = new PdfStandardFont(PdfFontFamily.Helvetica, 9.2f, PdfFontStyle.Bold);
+
+                PdfFont fontNetBoxTitle = new PdfStandardFont(PdfFontFamily.Helvetica, 9.2f, PdfFontStyle.Bold);
+                PdfFont fontNetBoxSub = new PdfStandardFont(PdfFontFamily.Helvetica, 8.2f, PdfFontStyle.Regular);
+                PdfFont fontNetBoxAmt = new PdfStandardFont(PdfFontFamily.Helvetica, 11f, PdfFontStyle.Bold);
+
+                PdfFont fontWordsLbl = new PdfStandardFont(PdfFontFamily.Helvetica, 8.5f, PdfFontStyle.Regular);
+                PdfFont fontWordsVal = new PdfStandardFont(PdfFontFamily.Helvetica, 8.5f, PdfFontStyle.Bold);
+
+                PdfFont fontFootBold = new PdfStandardFont(PdfFontFamily.Helvetica, 9f, PdfFontStyle.Bold);
+                PdfFont fontFootItalic = new PdfStandardFont(PdfFontFamily.Helvetica, 8.5f, PdfFontStyle.Italic);
+
+                // Colors & Brushes
+                PdfBrush brushDark = new PdfSolidBrush(new PdfColor(24, 28, 36));
                 PdfBrush brushBlack = PdfBrushes.Black;
-                PdfBrush brushBannerBg = new PdfSolidBrush(new PdfColor(226, 230, 234)); // Light gray header bar
-                PdfBrush brushCatBg = new PdfSolidBrush(new PdfColor(233, 236, 239)); // Category row light gray
-                PdfPen penBorder = new PdfPen(new PdfColor(0, 0, 0), 0.75f);
-                PdfPen penOuterBorder = new PdfPen(new PdfColor(0, 0, 0), 1.0f);
+                PdfBrush brushMuted = new PdfSolidBrush(new PdfColor(100, 110, 122));
+                PdfBrush brushGreenText = new PdfSolidBrush(new PdfColor(56, 122, 82));
+                PdfBrush brushMintBg = new PdfSolidBrush(new PdfColor(236, 250, 241));
+                PdfBrush brushGreenAccent = new PdfSolidBrush(new PdfColor(34, 197, 94));
+                PdfBrush brushTotalBg = new PdfSolidBrush(new PdfColor(246, 248, 250));
+                PdfBrush brushWhite = PdfBrushes.White;
+
+                PdfPen penDivider = new PdfPen(new PdfColor(220, 226, 232), 0.75f);
+                PdfPen penCardBorder = new PdfPen(new PdfColor(210, 218, 226), 0.8f);
+                PdfPen penDashed = new PdfPen(new PdfColor(200, 208, 218), 0.75f)
+                {
+                    DashStyle = PdfDashStyle.Dash
+                };
 
                 // Alignments
-                PdfStringFormat formatLeft = new PdfStringFormat { Alignment = PdfTextAlignment.Left, LineAlignment = PdfVerticalAlignment.Middle };
-                PdfStringFormat formatCenter = new PdfStringFormat { Alignment = PdfTextAlignment.Center, LineAlignment = PdfVerticalAlignment.Middle };
-                PdfStringFormat formatRight = new PdfStringFormat { Alignment = PdfTextAlignment.Right, LineAlignment = PdfVerticalAlignment.Middle };
+                PdfStringFormat fmtLeft = new PdfStringFormat { Alignment = PdfTextAlignment.Left, LineAlignment = PdfVerticalAlignment.Middle };
+                PdfStringFormat fmtRight = new PdfStringFormat { Alignment = PdfTextAlignment.Right, LineAlignment = PdfVerticalAlignment.Middle };
+                PdfStringFormat fmtLeftTop = new PdfStringFormat { Alignment = PdfTextAlignment.Left, LineAlignment = PdfVerticalAlignment.Top };
+                PdfStringFormat fmtRightTop = new PdfStringFormat { Alignment = PdfTextAlignment.Right, LineAlignment = PdfVerticalAlignment.Top };
 
-                float marginX = 40f;
-                float contentWidth = 515f; // 595 - 80
+                float marginX = 36f;
+                float contentW = 523f; // 595 - 72
 
                 foreach (var slip in slips)
                 {
                     PdfPage page = document.Pages.Add();
                     PdfGraphics g = page.Graphics;
 
-                    float y = 35f;
-
-                    // 1. Top Header Banner
-                    float bannerHeight = 44f;
-                    g.DrawRectangle(brushBannerBg, marginX, y, contentWidth, bannerHeight);
-
-                    // Logo on left of banner
-                    if (logoBitmap != null)
+                    PaySlipEmployeeMeta meta = null;
+                    if (empMetaMap != null && empMetaMap.TryGetValue(slip.Emp_Sys_Id, out var m))
                     {
-                        // 203x59 aspect ratio ~ 3.44
-                        float lHeight = 24f;
-                        float lWidth = lHeight * (203f / 59f);
-                        float lY = y + (bannerHeight - lHeight) / 2f;
-                        g.DrawImage(logoBitmap, marginX + 10f, lY, lWidth, lHeight);
+                        meta = m;
                     }
 
-                    // "Pay Slip" centered in banner
-                    RectangleF titleRect = new RectangleF(marginX, y, contentWidth, bannerHeight);
-                    g.DrawString("Pay Slip", fontTitle, brushBlack, titleRect, formatCenter);
-
-                    // Period on right of banner
+                    // Resolve Period & Pay Date
                     string periodTxt = !string.IsNullOrWhiteSpace(customPeriod)
                         ? customPeriod
                         : (!string.IsNullOrWhiteSpace(slip.YrMntTxt)
                             ? slip.YrMntTxt
-                            : (slip.EftYr > 0 && slip.EftMnt > 0 ? new DateTime(slip.EftYr, slip.EftMnt, 1).ToString("MMMM yyyy") : ""));
-                    RectangleF periodRect = new RectangleF(marginX, y, contentWidth - 12f, bannerHeight);
-                    g.DrawString(periodTxt, fontPeriod, brushBlack, periodRect, formatRight);
+                            : (slip.EftYr > 0 && slip.EftMnt > 0
+                                ? new DateTime(slip.EftYr, slip.EftMnt, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture)
+                                : DateTime.Today.ToString("MMMM yyyy", CultureInfo.InvariantCulture)));
 
-                    y += bannerHeight + 18f;
+                    DateTime payDate = meta?.PayDate
+                        ?? (slip.EftYr > 0 && slip.EftMnt > 0
+                            ? new DateTime(slip.EftYr, slip.EftMnt, 1).AddMonths(1)
+                            : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1));
 
-                    // 2. Employee Details
-                    float labelW = 95f;
-                    float colonW = 10f;
-                    float valW = contentWidth - labelW - colonW;
-                    float infoLineHeight = 17f;
+                    string qatarId = !string.IsNullOrWhiteSpace(meta?.QatarId) ? meta.QatarId.Trim() : "—";
+                    string joinedDateStr = meta?.JoinedDate.HasValue == true && meta.JoinedDate.Value.Year > 1900
+                        ? meta.JoinedDate.Value.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                        : "—";
+                    string ibanNo = !string.IsNullOrWhiteSpace(meta?.IbanNo)
+                        ? meta.IbanNo.Trim()
+                        : (!string.IsNullOrWhiteSpace(slip.BnkAcct) ? slip.BnkAcct.Trim() : "—");
 
-                    DrawInfoLine(g, "Employee Id", slip.Emp_Id ?? "", marginX, y, labelW, colonW, valW, infoLineHeight, fontEmpInfo, fontEmpInfo, brushBlack, formatLeft);
-                    y += infoLineHeight;
-                    DrawInfoLine(g, "Name", slip.Full_Name ?? "", marginX, y, labelW, colonW, valW, infoLineHeight, fontEmpInfo, fontEmpInfoBold, brushBlack, formatLeft);
-                    y += infoLineHeight;
-                    DrawInfoLine(g, "Title", slip.Designation ?? "", marginX, y, labelW, colonW, valW, infoLineHeight, fontEmpInfo, fontEmpInfo, brushBlack, formatLeft);
-                    y += infoLineHeight;
-                    DrawInfoLine(g, "Department", slip.Department ?? "", marginX, y, labelW, colonW, valW, infoLineHeight, fontEmpInfo, fontEmpInfo, brushBlack, formatLeft);
-                    y += infoLineHeight + 12f;
+                    decimal lopDays = meta?.LopDays ?? 0m;
+                    if (lopDays == 0m && slip.NoPay > 0m && slip.GrossSalary > 0m)
+                    {
+                        decimal dailyRate = slip.GrossSalary / 30m;
+                        if (dailyRate > 0m)
+                        {
+                            lopDays = Math.Round(slip.NoPay / dailyRate, 1, MidpointRounding.AwayFromZero);
+                        }
+                    }
+                    decimal paidDays = meta?.PaidDays ?? Math.Max(0m, 30m - lopDays);
 
-                    // 3. Table
-                    float col1W = 38f;
-                    float col3W = 105f;
-                    float col2W = contentWidth - col1W - col3W;
-                    float rowH = 19.5f;
+                    float y = 34f;
 
-                    // Header
-                    DrawTableRow(g, "SI", "Description", "Amount (QR)", marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableHdr, fontTableHdr, fontTableHdr, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
+                    // =========================================================================
+                    // 1. TOP HEADER (Logo + Company Info on Left, Payslip Period on Right)
+                    // =========================================================================
+                    float logoAreaW = 0f;
+                    if (logoBitmap != null)
+                    {
+                        float lH = 22f;
+                        float lW = lH * (203f / 59f);
+                        g.DrawImage(logoBitmap, marginX, y + 6f, lW, lH);
+                        logoAreaW = lW + 12f;
+                    }
 
-                    // Row 1: Basic Salary
-                    DrawTableRow(g, "1.", "Basic Salary", FormatAmount(slip.BasicSalary), marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableRowBold, fontTableRowBold, fontTableRowBold, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
+                    float compX = marginX + logoAreaW;
+                    float compW = contentW - logoAreaW - 140f;
+                    g.DrawString("Qatar Computer Services WLL", fontCompany, brushDark, new RectangleF(compX, y, compW, 18f), fmtLeftTop);
+                    g.DrawString("No. 352, GRIDCO III Building - P Floor, Rawdat Al Khail Street No. 230,", fontAddress, brushMuted, new RectangleF(compX, y + 18f, compW, 12f), fmtLeftTop);
+                    g.DrawString("Zone No. 24, Doha, Qatar", fontAddress, brushMuted, new RectangleF(compX, y + 30f, compW, 12f), fmtLeftTop);
 
-                    // Category: Allowances
-                    DrawCategoryRow(g, "Allowances", marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableSubHdr, brushBlack, brushCatBg, penBorder, formatLeft);
-                    y += rowH;
+                    // Right side: Payslip For the Month + Period
+                    float periodBoxW = 140f;
+                    float periodBoxX = marginX + contentW - periodBoxW;
+                    g.DrawString("Payslip For the Month", fontPeriodLbl, brushMuted, new RectangleF(periodBoxX, y + 4f, periodBoxW, 13f), fmtRightTop);
+                    g.DrawString(periodTxt, fontPeriodVal, brushBlack, new RectangleF(periodBoxX, y + 18f, periodBoxW, 18f), fmtRightTop);
 
-                    // Allowances items
-                    DrawTableRow(g, "2.", "House Rent", FormatAmount(slip.HouseRent), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "3.", "Transport", FormatAmount(slip.Transport), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "4.", "Position", FormatAmount(slip.Position), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "5.", "Mobile", FormatAmount(slip.Mobile), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "6.", "Medical", FormatAmount(slip.MedicalAllowance), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "7.", "Project", FormatAmount(slip.ProjectAllowance), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "8.", "Special", FormatAmount(slip.SpcAllowance), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "9.", "Other", FormatAmount(slip.OthrAlwnc), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "10.", "Incentive", FormatAmount(slip.Incentives), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "11.", "Overtime", FormatAmount(slip.Overtime), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "12.", "Other Adjustments (Payments)", FormatAmount(slip.OthrPmt), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
+                    y += 52f;
+                    g.DrawLine(penDivider, marginX, y, marginX + contentW, y);
+                    y += 18f;
 
-                    // Row 13: Gross Salary
-                    DrawTableRow(g, "13.", "Gross Salary", FormatAmount(slip.GrossSalary), marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableRowBold, fontTableRowBold, fontTableRowBold, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
+                    // =========================================================================
+                    // 2. EMPLOYEE SUMMARY (Left) + NET PAY CARD (Right)
+                    // =========================================================================
+                    float leftW = 305f;
+                    float rightW = 198f;
+                    float rightX = marginX + contentW - rightW;
 
-                    // Category: Deductions
-                    DrawCategoryRow(g, "Deductions", marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableSubHdr, brushBlack, brushCatBg, penBorder, formatLeft);
-                    y += rowH;
+                    // Left: EMPLOYEE SUMMARY
+                    g.DrawString("EMPLOYEE SUMMARY", fontSectionHdr, brushMuted, new RectangleF(marginX, y, leftW, 14f), fmtLeft);
+                    float infoY = y + 18f;
+                    float lblW = 92f;
+                    float colW = 12f;
+                    float valW = leftW - lblW - colW;
+                    float infoRowH = 17.5f;
 
-                    // Deductions items
-                    DrawTableRow(g, "14.", "Salary Advance", FormatAmount(slip.SalaryAdvance), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "15.", "Staff Loan", FormatAmount(slip.StaffLoans), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "16.", "No Pay (Absent)", FormatAmount(slip.NoPay), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
-                    DrawTableRow(g, "17.", "Other Adjustment (Deductions)", FormatAmount(slip.OthrRcvryAmt), marginX, y, col1W, col2W, col3W, rowH, fontTableRow, fontTableRow, fontTableRow, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
+                    DrawSummaryLine(g, "Employee Name", slip.Full_Name ?? "", marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "Designation", slip.Designation ?? "", marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "Employee ID", slip.Emp_Id ?? "", marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "Qatar ID", qatarId, marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "Date of Joining", joinedDateStr, marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "Pay Period", periodTxt, marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "Pay Date", payDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture), marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
+                    DrawSummaryLine(g, "IBAN No", ibanNo, marginX, infoY, lblW, colW, valW, infoRowH, fontLabel, fontValue, brushMuted, brushBlack, fmtLeft);
+                    infoY += infoRowH;
 
-                    // Row 18: Total Deductions
-                    DrawTableRow(g, "18.", "Total Deductions", FormatAmount(slip.TotalDeductions), marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableRowBold, fontTableRowBold, fontTableRowBold, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH;
+                    // Right: Total Net Pay Card
+                    float cardY = y + 16f;
+                    float cardTopH = 66f;
+                    float cardBotH = 54f;
+                    float cardH = cardTopH + cardBotH;
+                    float cardRadius = 8f;
 
-                    // Row 19: Net Salary
-                    DrawTableRow(g, "19.", "Net Salary", FormatAmount(slip.NtSlry), marginX, y, col1W, col2W, col3W, rowH,
-                        fontTableRowBold, fontTableRowBold, fontTableRowBold, brushBlack, null, penBorder, formatCenter, formatLeft, formatRight);
-                    y += rowH + 28f;
+                    // Fill top mint section (clipped to rounded top corners via rounded rect + bottom white rect)
+                    DrawRoundedRect(g, brushMintBg, null, rightX, cardY, rightW, cardH, cardRadius);
+                    g.DrawRectangle(brushWhite, rightX + 1f, cardY + cardTopH, rightW - 2f, cardBotH - cardRadius);
+                    DrawRoundedRect(g, brushWhite, null, rightX + 1f, cardY + cardTopH, rightW - 2f, cardBotH - 1f, cardRadius);
+                    // Cover top rounded corners of bottom white section so seam is flat
+                    g.DrawRectangle(brushWhite, rightX + 1f, cardY + cardTopH, rightW - 2f, cardRadius);
 
-                    // 4. Footer Section
-                    float footLeftW = contentWidth - 110f;
-                    RectangleF footTextRect = new RectangleF(marginX, y, footLeftW, 16f);
-                    g.DrawString("This is a system generated document. No signature required.", fontFootBold, brushBlack, footTextRect, formatLeft);
+                    // Outer border of Net Pay card
+                    DrawRoundedRect(g, null, penCardBorder, rightX, cardY, rightW, cardH, cardRadius);
+
+                    // Green vertical accent bar inside top section
+                    g.DrawRectangle(brushGreenAccent, rightX + 14f, cardY + 14f, 3f, 36f);
+
+                    // Net Pay Amount & Subtitle
+                    g.DrawString($"QAR {FormatMoney(slip.NtSlry)}", fontNetHero, brushBlack, new RectangleF(rightX + 24f, cardY + 13f, rightW - 32f, 22f), fmtLeft);
+                    g.DrawString("Total Net Pay", fontNetSub, brushGreenText, new RectangleF(rightX + 24f, cardY + 36f, rightW - 32f, 15f), fmtLeft);
+
+                    // Dashed divider inside card
+                    g.DrawLine(penDashed, rightX + 14f, cardY + cardTopH, rightX + rightW - 14f, cardY + cardTopH);
+
+                    // Paid Days & LOP Days
+                    float daysY = cardY + cardTopH + 10f;
+                    DrawSummaryLine(g, "Paid Days", FormatDays(paidDays), rightX + 16f, daysY, 84f, 10f, rightW - 122f, 17f, fontLabel, fontValueBold, brushMuted, brushBlack, fmtLeft);
+                    DrawSummaryLine(g, "LOP Days", FormatDays(lopDays), rightX + 16f, daysY + 18f, 84f, 10f, rightW - 122f, 17f, fontLabel, fontValueBold, brushMuted, brushBlack, fmtLeft);
+
+                    // Move Y past Employee Summary section + dashed full-width divider
+                    y = Math.Max(infoY, cardY + cardH) + 14f;
+                    g.DrawLine(penDashed, marginX, y, marginX + contentW, y);
+                    y += 18f;
+
+                    // =========================================================================
+                    // 3. EARNINGS & DEDUCTIONS SIDE-BY-SIDE ROUNDED TABLE
+                    // =========================================================================
+                    var earnings = new List<(string Label, decimal Amount)>
+                    {
+                        ("Basic", slip.BasicSalary)
+                    };
+                    if (slip.HouseRent > 0) earnings.Add(("Housing Allowance", slip.HouseRent));
+                    if (slip.Transport > 0) earnings.Add(("Transport Allowance", slip.Transport));
+                    if (slip.Position > 0) earnings.Add(("Position Allowance", slip.Position));
+                    if (slip.Mobile > 0) earnings.Add(("Mobile Allowance", slip.Mobile));
+                    if (slip.MedicalAllowance > 0) earnings.Add(("Medical Allowance", slip.MedicalAllowance));
+                    if (slip.ProjectAllowance > 0) earnings.Add(("Project Allowance", slip.ProjectAllowance));
+                    if (slip.SpcAllowance > 0) earnings.Add(("Special Allowance", slip.SpcAllowance));
+                    if (slip.OthrAlwnc > 0) earnings.Add(("Other Allowance", slip.OthrAlwnc));
+                    if (slip.Incentives > 0) earnings.Add(("Incentives", slip.Incentives));
+                    if (slip.Overtime > 0) earnings.Add(("Overtime", slip.Overtime));
+                    if (slip.BonusAmt > 0) earnings.Add(("Bonus", slip.BonusAmt));
+                    if (slip.AirTcktFee > 0) earnings.Add(("Air Ticket Allowance", slip.AirTcktFee));
+                    if (slip.AnlLvEnchmnt > 0) earnings.Add(("Leave Encashment", slip.AnlLvEnchmnt));
+                    if (slip.OthrPmt > 0) earnings.Add(("Other Adjustments", slip.OthrPmt));
+
+                    var deductions = new List<(string Label, decimal Amount)>();
+                    if (slip.SalaryAdvance > 0) deductions.Add(("Salary Advance", slip.SalaryAdvance));
+                    if (slip.StaffLoans > 0) deductions.Add(("Staff Loan", slip.StaffLoans));
+                    if (slip.NoPay > 0) deductions.Add(("Loss of Pay (LOP)", slip.NoPay));
+                    if (slip.OthrRcvryAmt > 0) deductions.Add(("Other Deductions", slip.OthrRcvryAmt));
+
+                    int maxItemRows = Math.Max(4, Math.Max(earnings.Count, deductions.Count));
+                    float tblHdrH = 26f;
+                    float tblRowH = 22f;
+                    float tblFootH = 28f;
+                    float tblPadTop = 6f;
+                    float tblBodyH = maxItemRows * tblRowH + 8f;
+                    float tblTotalH = tblPadTop + tblHdrH + tblBodyH + tblFootH;
+                    float tblRadius = 8f;
+
+                    float halfW = contentW / 2f;
+                    float padX = 14f;
+                    float colGap = 14f;
+
+                    float eLabelX = marginX + padX;
+                    float eRightEdge = marginX + halfW - colGap / 2f;
+                    float eColW = eRightEdge - eLabelX;
+
+                    float dLabelX = marginX + halfW + colGap / 2f;
+                    float dRightEdge = marginX + contentW - padX;
+                    float dColW = dRightEdge - dLabelX;
+
+                    // Outer rounded box background (white)
+                    DrawRoundedRect(g, brushWhite, null, marginX, y, contentW, tblTotalH, tblRadius);
+
+                    // Footer gray strip inside bottom of table
+                    float footY = y + tblTotalH - tblFootH;
+                    DrawRoundedRect(g, brushTotalBg, null, marginX + 0.5f, footY, contentW - 1f, tblFootH - 0.5f, tblRadius);
+                    g.DrawRectangle(brushTotalBg, marginX + 0.5f, footY, contentW - 1f, tblRadius);
+
+                    // Outer border of Earnings/Deductions card
+                    DrawRoundedRect(g, null, penCardBorder, marginX, y, contentW, tblTotalH, tblRadius);
+
+                    // Table Headers
+                    float hdrY = y + tblPadTop;
+                    g.DrawString("EARNINGS", fontTblHdr, brushDark, new RectangleF(eLabelX, hdrY, eColW - 80f, tblHdrH), fmtLeft);
+                    g.DrawString("AMOUNT", fontTblHdr, brushDark, new RectangleF(eRightEdge - 80f, hdrY, 80f, tblHdrH), fmtRight);
+
+                    g.DrawString("DEDUCTIONS", fontTblHdr, brushDark, new RectangleF(dLabelX, hdrY, dColW - 80f, tblHdrH), fmtLeft);
+                    g.DrawString("AMOUNT", fontTblHdr, brushDark, new RectangleF(dRightEdge - 80f, hdrY, 80f, tblHdrH), fmtRight);
+
+                    // Dashed underlines under EARNINGS and DEDUCTIONS headers
+                    float hdrLineY = hdrY + tblHdrH;
+                    g.DrawLine(penDashed, eLabelX, hdrLineY, eRightEdge, hdrLineY);
+                    g.DrawLine(penDashed, dLabelX, hdrLineY, dRightEdge, hdrLineY);
+
+                    // Data rows
+                    float rowY = hdrLineY + 6f;
+                    for (int i = 0; i < maxItemRows; i++)
+                    {
+                        if (i < earnings.Count)
+                        {
+                            var item = earnings[i];
+                            g.DrawString(item.Label, fontTblRow, brushDark, new RectangleF(eLabelX, rowY, eColW - 85f, tblRowH), fmtLeft);
+                            g.DrawString(FormatMoney(item.Amount), fontTblAmt, brushBlack, new RectangleF(eRightEdge - 85f, rowY, 85f, tblRowH), fmtRight);
+                        }
+                        if (i < deductions.Count)
+                        {
+                            var item = deductions[i];
+                            g.DrawString(item.Label, fontTblRow, brushDark, new RectangleF(dLabelX, rowY, dColW - 85f, tblRowH), fmtLeft);
+                            g.DrawString(FormatMoney(item.Amount), fontTblAmt, brushBlack, new RectangleF(dRightEdge - 85f, rowY, 85f, tblRowH), fmtRight);
+                        }
+                        rowY += tblRowH;
+                    }
+
+                    // Bottom Totals inside the box
+                    g.DrawString("Gross Earnings", fontTblTotal, brushBlack, new RectangleF(eLabelX, footY, eColW - 105f, tblFootH), fmtLeft);
+                    g.DrawString($"QAR {FormatMoney(slip.GrossSalary)}", fontTblTotal, brushBlack, new RectangleF(eRightEdge - 105f, footY, 105f, tblFootH), fmtRight);
+
+                    g.DrawString("Total Deductions", fontTblTotal, brushBlack, new RectangleF(dLabelX, footY, dColW - 105f, tblFootH), fmtLeft);
+                    g.DrawString($"QAR {FormatMoney(slip.TotalDeductions)}", fontTblTotal, brushBlack, new RectangleF(dRightEdge - 105f, footY, 105f, tblFootH), fmtRight);
+
+                    y += tblTotalH + 18f;
+
+                    // =========================================================================
+                    // 4. TOTAL NET PAYABLE BOX
+                    // =========================================================================
+                    float netBoxH = 44f;
+                    float netRightW = 132f;
+                    float netRightX = marginX + contentW - netRightW;
+                    float netRadius = 7f;
+
+                    DrawRoundedRect(g, brushWhite, null, marginX, y, contentW, netBoxH, netRadius);
+                    // Mint green right highlight panel
+                    DrawRoundedRect(g, brushMintBg, null, netRightX, y + 0.5f, netRightW - 0.5f, netBoxH - 1f, netRadius);
+                    g.DrawRectangle(brushMintBg, netRightX, y + 0.5f, netRadius, netBoxH - 1f);
+                    // Outer border
+                    DrawRoundedRect(g, null, penCardBorder, marginX, y, contentW, netBoxH, netRadius);
+
+                    g.DrawString("TOTAL NET PAYABLE", fontNetBoxTitle, brushBlack, new RectangleF(marginX + 14f, y + 8f, contentW - netRightW - 24f, 14f), fmtLeft);
+                    g.DrawString("Gross Earnings - Total Deductions", fontNetBoxSub, brushMuted, new RectangleF(marginX + 14f, y + 22f, contentW - netRightW - 24f, 14f), fmtLeft);
+                    g.DrawString($"QAR {FormatMoney(slip.NtSlry)}", fontNetBoxAmt, brushBlack, new RectangleF(netRightX + 6f, y, netRightW - 18f, netBoxH), fmtRight);
+
+                    y += netBoxH + 14f;
+
+                    // =========================================================================
+                    // 5. AMOUNT IN WORDS
+                    // =========================================================================
+                    string wordsText = ConvertAmountToQarWords(slip.NtSlry);
+                    string prefixLbl = "Amount In Words : ";
+                    SizeF valSize = fontWordsVal.MeasureString(wordsText);
+                    SizeF lblSize = fontWordsLbl.MeasureString(prefixLbl);
+                    float totalWordsW = lblSize.Width + valSize.Width;
+                    float wordsStartX = Math.Max(marginX, marginX + contentW - totalWordsW);
+
+                    g.DrawString(prefixLbl, fontWordsLbl, brushMuted, new RectangleF(wordsStartX, y, lblSize.Width + 2f, 15f), fmtLeft);
+                    g.DrawString(wordsText, fontWordsVal, brushDark, new RectangleF(wordsStartX + lblSize.Width, y, contentW - (wordsStartX - marginX) - lblSize.Width + 4f, 15f), fmtLeft);
+
+                    y += 22f;
+                    g.DrawLine(penDivider, marginX, y, marginX + contentW, y);
+                    y += 22f;
+
+                    // =========================================================================
+                    // 6. FOOTER: SYSTEM GENERATED NOTICE, SYSTEM DATE & RUBBER STAMP
+                    // =========================================================================
+                    float footLeftW = contentW - 110f;
+                    g.DrawString("This is a system generated document. No signature required.", fontFootBold, brushDark, new RectangleF(marginX, y, footLeftW, 15f), fmtLeft);
 
                     string printTime = !string.IsNullOrWhiteSpace(slip.PrntTime)
                         ? slip.PrntTime
-                        : DateTime.Now.ToString("yyyy-MM-dd hh:mm:ss tt");
-                    RectangleF timeRect = new RectangleF(marginX, y + 18f, footLeftW, 14f);
-                    g.DrawString(printTime, fontFootItalic, brushBlack, timeRect, formatLeft);
+                        : DateTime.Now.ToString("dd MMM yyyy hh:mm:ss tt", CultureInfo.InvariantCulture);
+                    g.DrawString(printTime, fontFootItalic, brushMuted, new RectangleF(marginX, y + 17f, footLeftW, 14f), fmtLeft);
 
-                    // Rubber stamp on right
+                    // Rubber stamp on right (preserved as-is)
                     if (stampBitmap != null)
                     {
                         float sSize = 88f;
-                        float sX = marginX + contentWidth - sSize - 4f;
+                        float sX = marginX + contentW - sSize - 4f;
                         float sY = y - 10f;
                         g.DrawImage(stampBitmap, sX, sY, sSize, sSize);
                     }
@@ -251,55 +449,77 @@ namespace qHRM.Areas.Payroll.Reports
             }
         }
 
-        private static string FormatAmount(decimal amt)
+        private static string FormatMoney(decimal amt)
         {
-            return Math.Round(amt, 0, MidpointRounding.AwayFromZero).ToString("#,##0");
+            return amt.ToString("#,##0.00", CultureInfo.InvariantCulture);
         }
 
-        private static void DrawInfoLine(PdfGraphics g, string label, string value, float x, float y, float labelW, float colonW, float valW, float h,
-            PdfFont fLabel, PdfFont fVal, PdfBrush brush, PdfStringFormat fmt)
+        private static string FormatDays(decimal days)
         {
-            g.DrawString(label, fLabel, brush, new RectangleF(x, y, labelW, h), fmt);
-            g.DrawString(":", fLabel, brush, new RectangleF(x + labelW, y, colonW, h), fmt);
-            g.DrawString(value, fVal, brush, new RectangleF(x + labelW + colonW, y, valW, h), fmt);
+            return days % 1m == 0m
+                ? ((int)days).ToString(CultureInfo.InvariantCulture)
+                : days.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
-        private static void DrawTableRow(PdfGraphics g, string col1, string col2, string col3,
-            float x, float y, float w1, float w2, float w3, float h,
-            PdfFont f1, PdfFont f2, PdfFont f3,
-            PdfBrush textBrush, PdfBrush bgBrush, PdfPen pen,
-            PdfStringFormat fmt1, PdfStringFormat fmt2, PdfStringFormat fmt3)
+        private static string ConvertAmountToQarWords(decimal amount)
         {
-            if (bgBrush != null)
+            try
             {
-                g.DrawRectangle(bgBrush, x, y, w1 + w2 + w3, h);
+                decimal absAmt = Math.Abs(amount);
+                int whole = (int)Math.Floor(absAmt);
+                int dirhams = (int)Math.Round((absAmt - whole) * 100m, 0, MidpointRounding.AwayFromZero);
+                if (dirhams >= 100)
+                {
+                    whole += 1;
+                    dirhams -= 100;
+                }
+
+                string wholeWords = whole == 0 ? "Zero" : NumberToWords.convert(whole);
+                // Clean extra double spaces from NumberToWords
+                while (wholeWords.Contains("  ")) wholeWords = wholeWords.Replace("  ", " ");
+                wholeWords = wholeWords.Trim();
+
+                if (dirhams > 0)
+                {
+                    string dirhamWords = NumberToWords.convert(dirhams);
+                    while (dirhamWords.Contains("  ")) dirhamWords = dirhamWords.Replace("  ", " ");
+                    return $"Qatari Riyal {wholeWords} and {dirhamWords.Trim()} Dirhams";
+                }
+
+                return $"Qatari Riyal {wholeWords}";
             }
-
-            // Cell borders
-            g.DrawRectangle(pen, x, y, w1, h);
-            g.DrawRectangle(pen, x + w1, y, w2, h);
-            g.DrawRectangle(pen, x + w1 + w2, y, w3, h);
-
-            // Cell texts
-            g.DrawString(col1, f1, textBrush, new RectangleF(x, y, w1, h), fmt1);
-            g.DrawString(col2, f2, textBrush, new RectangleF(x + w1 + 6f, y, w2 - 12f, h), fmt2);
-            g.DrawString(col3, f3, textBrush, new RectangleF(x + w1 + w2 + 6f, y, w3 - 12f, h), fmt3);
+            catch
+            {
+                return $"Qatari Riyal {amount:#,##0.00}";
+            }
         }
 
-        private static void DrawCategoryRow(PdfGraphics g, string catTitle,
-            float x, float y, float w1, float w2, float w3, float h,
-            PdfFont font, PdfBrush textBrush, PdfBrush bgBrush, PdfPen pen, PdfStringFormat fmt)
+        private static void DrawSummaryLine(
+            PdfGraphics g, string label, string value,
+            float x, float y, float labelW, float colonW, float valW, float h,
+            PdfFont fLabel, PdfFont fVal, PdfBrush labelBrush, PdfBrush valBrush, PdfStringFormat fmt)
         {
-            float totalW = w1 + w2 + w3;
-            // Draw background spanning col2 and col3 or entire row
-            g.DrawRectangle(bgBrush, x + w1, y, w2 + w3, h);
+            g.DrawString(label, fLabel, labelBrush, new RectangleF(x, y, labelW, h), fmt);
+            g.DrawString(":", fLabel, labelBrush, new RectangleF(x + labelW, y, colonW, h), fmt);
+            g.DrawString(value, fVal, valBrush, new RectangleF(x + labelW + colonW, y, valW, h), fmt);
+        }
 
-            // Borders
-            g.DrawRectangle(pen, x, y, w1, h);
-            g.DrawRectangle(pen, x + w1, y, w2 + w3, h);
+        private static void DrawRoundedRect(PdfGraphics g, PdfBrush brush, PdfPen pen, float x, float y, float w, float h, float r)
+        {
+            float d = r * 2f;
+            PdfPath path = new PdfPath();
+            path.AddArc(x, y, d, d, 180, 90);
+            path.AddArc(x + w - d, y, d, d, 270, 90);
+            path.AddArc(x + w - d, y + h - d, d, d, 0, 90);
+            path.AddArc(x, y + h - d, d, d, 90, 90);
+            path.CloseFigure();
 
-            // Title in col2
-            g.DrawString(catTitle, font, textBrush, new RectangleF(x + w1 + 6f, y, w2 + w3 - 12f, h), fmt);
+            if (brush != null && pen != null)
+                g.DrawPath(pen, brush, path);
+            else if (brush != null)
+                g.DrawPath(brush, path);
+            else if (pen != null)
+                g.DrawPath(pen, path);
         }
     }
 }

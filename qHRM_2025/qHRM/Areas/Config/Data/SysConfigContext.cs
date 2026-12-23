@@ -20,8 +20,21 @@ namespace qHRM.Area.Config
     {
         
         #region ==============Member Variables==============
-        private readonly qHRMasterContext _hrmContext;        
+        private readonly qHRMasterContext _hrmContext;
+        private static volatile bool _preferPowerShellFallback = false;
+        private static string _lastSmtpKey = null;
         #endregion
+
+        public static bool PreferPowerShellFallback => _preferPowerShellFallback;
+
+        public class BatchEmailItem
+        {
+            public int Id { get; set; }
+            public string To { get; set; }
+            public string Subject { get; set; }
+            public string Body { get; set; }
+            public string Attachment { get; set; }
+        }
 
         #region ==============Constructors==============
         public SysConfigContext(qHRMasterContext hrmContext)
@@ -139,9 +152,16 @@ namespace qHRM.Area.Config
             ServicePointManager.ServerCertificateValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
 
             int port = sysConfig.Port > 0 ? sysConfig.Port : 587;
+            string smtpKey = $"{sysConfig.Server}:{port}:{sysConfig.ServiceAcct}";
+            if (!string.Equals(_lastSmtpKey, smtpKey, StringComparison.OrdinalIgnoreCase))
+            {
+                _lastSmtpKey = smtpKey;
+                _preferPowerShellFallback = false;
+            }
+
             var client = new SmtpClient(sysConfig.Server, port)
             {
-                Timeout = 30000,
+                Timeout = 15000,
                 DeliveryMethod = SmtpDeliveryMethod.Network
             };
 
@@ -216,27 +236,31 @@ namespace qHRM.Area.Config
             catch (Exception ex)
             {
                 Console.WriteLine($"[EMAIL ERROR] SmtpClient failed for {cleanTo}: {ex.Message}");
-                if (allowFallback && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                {
-                    try
+                    if (allowFallback && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                     {
-                        int psRes = await Task.Run(() => SendViaWindowsPowerShell(
-                            cfg.Server,
-                            cfg.Port > 0 ? cfg.Port : 587,
-                            cfg.ServiceAcct,
-                            decryptedPwd,
-                            fromEmail,
-                            cleanTo,
-                            subject,
-                            message,
-                            filepath));
-                        if (psRes == 1) return 1;
+                        try
+                        {
+                            int psRes = await Task.Run(() => SendViaWindowsPowerShell(
+                                cfg.Server,
+                                cfg.Port > 0 ? cfg.Port : 587,
+                                cfg.ServiceAcct,
+                                decryptedPwd,
+                                fromEmail,
+                                cleanTo,
+                                subject,
+                                message,
+                                filepath));
+                            if (psRes == 1)
+                            {
+                                _preferPowerShellFallback = true;
+                                return 1;
+                            }
+                        }
+                        catch (Exception ex2)
+                        {
+                            Console.WriteLine($"[EMAIL FALLBACK ERROR] {ex2.Message}");
+                        }
                     }
-                    catch (Exception ex2)
-                    {
-                        Console.WriteLine($"[EMAIL FALLBACK ERROR] {ex2.Message}");
-                    }
-                }
                 return 0;
             }
         }
@@ -356,6 +380,125 @@ Write-Output 'DISPATCH_OK'
                 Console.WriteLine($"[POWERSHELL DISPATCH EXCEPTION]: {ex.Message}");
                 return 0;
             }
+        }
+
+        /// <summary>
+        /// Dispatches a batch of emails inside a single PowerShell process reusing one warm SmtpClient session,
+        /// avoiding per-email powershell.exe startup overhead when .NET SmtpClient requires Windows PowerShell fallback.
+        /// </summary>
+        public static Dictionary<int, int> SendBatchViaWindowsPowerShell(
+            string server, int port, string user, string pwd, string fromEmail, List<BatchEmailItem> items)
+        {
+            var results = new Dictionary<int, int>();
+            if (items == null || items.Count == 0) return results;
+
+            string tempFile = Path.Combine(Path.GetTempPath(), $"qhrm_mail_batch_{Guid.NewGuid():N}.json");
+            try
+            {
+                var payload = new
+                {
+                    Server = server,
+                    Port = port > 0 ? port : 587,
+                    User = user ?? "",
+                    Password = pwd ?? "",
+                    From = fromEmail ?? "",
+                    Items = items
+                };
+                File.WriteAllText(tempFile, JsonSerializer.Serialize(payload), Encoding.UTF8);
+
+                string safePath = tempFile.Replace("'", "''");
+                string script = $@"
+$ErrorActionPreference = 'Stop'
+$data = Get-Content -LiteralPath '{safePath}' -Raw -Encoding UTF8 | ConvertFrom-Json
+[System.Net.ServicePointManager]::ServerCertificateValidationCallback = {{ $true }}
+
+function New-Smtp([object]$d) {{
+    $c = New-Object System.Net.Mail.SmtpClient($d.Server, [int]$d.Port)
+    $c.Timeout = 15000
+    if (![string]::IsNullOrEmpty($d.User) -and ![string]::IsNullOrEmpty($d.Password)) {{
+        $c.Credentials = New-Object System.Net.NetworkCredential($d.User, $d.Password)
+        $c.UseDefaultCredentials = $false
+    }} else {{
+        $c.UseDefaultCredentials = $true
+    }}
+    $c.DeliveryMethod = [System.Net.Mail.SmtpDeliveryMethod]::Network
+    if ([int]$d.Port -eq 587 -or [int]$d.Port -eq 465) {{ $c.EnableSsl = $true }}
+    return $c
+}}
+
+$client = New-Smtp $data
+$sentInSession = 0
+foreach ($itm in $data.Items) {{
+    try {{
+        if ($sentInSession -ge 25) {{
+            $client.Dispose()
+            $client = New-Smtp $data
+            $sentInSession = 0
+        }}
+        $mail = New-Object System.Net.Mail.MailMessage
+        $mail.From = New-Object System.Net.Mail.MailAddress($data.From, 'qHR System')
+        $mail.To.Add($itm.To)
+        $mail.Subject = $itm.Subject
+        $mail.Body = $itm.Body
+        $mail.IsBodyHtml = $true
+        if (![string]::IsNullOrEmpty($itm.Attachment) -and (Test-Path -LiteralPath $itm.Attachment)) {{
+            $mail.Attachments.Add((New-Object System.Net.Mail.Attachment($itm.Attachment)))
+        }}
+        $client.Send($mail)
+        $mail.Dispose()
+        $sentInSession++
+        Write-Output ('OK:' + $itm.Id)
+    }} catch {{
+        try {{ $mail.Dispose() }} catch {{}}
+        try {{
+            $client.Dispose()
+            $client = New-Smtp $data
+            $sentInSession = 0
+        }} catch {{}}
+        Write-Output ('ERR:' + $itm.Id)
+    }}
+}}
+try {{ $client.Dispose() }} catch {{}}
+";
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -ExecutionPolicy Bypass -Command -",
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+
+                using var proc = Process.Start(psi);
+                if (proc == null) return results;
+
+                proc.StandardInput.WriteLine(script);
+                proc.StandardInput.Close();
+
+                string output = proc.StandardOutput.ReadToEnd();
+                proc.WaitForExit(Math.Max(30000, items.Count * 8000));
+
+                foreach (var line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (line.StartsWith("OK:") && int.TryParse(line.Substring(3).Trim(), out int okId))
+                        results[okId] = 1;
+                    else if (line.StartsWith("ERR:") && int.TryParse(line.Substring(4).Trim(), out int errId))
+                        results[errId] = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[POWERSHELL BATCH DISPATCH EXCEPTION]: {ex.Message}");
+            }
+            finally
+            {
+                try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
+            }
+
+            return results;
         }
     }
 

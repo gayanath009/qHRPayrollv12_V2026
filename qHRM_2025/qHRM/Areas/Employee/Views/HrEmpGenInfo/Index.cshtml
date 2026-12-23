@@ -240,6 +240,9 @@
                         <a href="/Home/Index" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 600;">
                             <i class="fas fa-arrow-left mr-1"></i> Back to Dashboard
                         </a>
+                        <a href="/Employee/HrEmpGenInfo/ExportFullEmployeeExcel" class="btn btn-sm btn-outline-success" style="border-radius: 8px; font-weight: 600;" title="Export Personal, Official, Address, QID/Visa, Emergency Contact, and Bank Account details to Excel">
+                            <i class="fas fa-file-excel mr-1"></i> Export Full Details (Excel)
+                        </a>
                      @if (ViewBag.RecAdd == true)
                      {
                         <a href="/Employee/HrEmpGenInfo/HrEmpGenInfo_CreateNew" class="btn org-btn-create" id="btnCreate">
@@ -281,10 +284,7 @@
                                 <e-grid-column field="CurStatTxt" headerText="Status" width="110"></e-grid-column>
                                 <e-grid-column field="WrkTypName" headerText="Work Type" width="120"></e-grid-column>
                                 <e-grid-column field="SeatingLocation" headerText="Seating Location" width="150"></e-grid-column>
-                                @if (ViewBag.RecEdit == true || ViewBag.RecDelete == true)
-                                {
-                                    <e-grid-column field="" headerText="Actions" template="#_actions" width="110" textAlign="Center"></e-grid-column>
-                                }
+                                <e-grid-column field="" headerText="Actions" template="#_actions" width="110" textAlign="Center"></e-grid-column>
                             </e-grid-columns>
                         </ejs-grid>
                     </div>
@@ -340,6 +340,14 @@
             <a href="/Employee/HrEmpGenInfo/HrEmpGenInfo_EditGet?id=${EmpSysId}" class="org-action-btn org-action-edit" title="Edit Employee">
                 <i class="fas fa-pen"></i>
             </a>
+        }
+        else
+        {
+            @Html.Raw("${if(EmpSysId == " + (ViewBag.CurrentEmpSysId ?? 0) + ")}")
+            <a href="/Employee/HrEmpGenInfo/HrEmpGenInfo_EditGet?id=${EmpSysId}" class="org-action-btn org-action-edit" title="Update My Address & Emergency Contact">
+                <i class="fas fa-pen"></i>
+            </a>
+            @Html.Raw("${/if}")
         }
         @if (ViewBag.RecDelete == true)
         {

@@ -546,17 +546,20 @@
             return st.indexOf('Delivered') !== -1 && st.indexOf('Not') === -1;
         }).length;
 
-        // Start live polling while sending
-        var pollInterval = setInterval(function () {
-            RfrshSndStat();
-            var curRecords = grid.dataSource || [];
-            var curDelivered = curRecords.filter(function (r) {
-                var st = r.IsDlvrd || '';
-                return st.indexOf('Delivered') !== -1 && st.indexOf('Not') === -1;
-            }).length;
-            var progressed = Math.max(0, Math.min(targetCount, curDelivered - baselineDelivered));
-            sendTxt.text('Sending Emails (' + progressed + '/' + targetCount + ')...');
-        }, 3000);
+        // Start live polling only for multi-recipient batches (avoids redundant full-grid query on single email sends)
+        var pollInterval = null;
+        if (targetCount > 1) {
+            pollInterval = setInterval(function () {
+                RfrshSndStat();
+                var curRecords = grid.dataSource || [];
+                var curDelivered = curRecords.filter(function (r) {
+                    var st = r.IsDlvrd || '';
+                    return st.indexOf('Delivered') !== -1 && st.indexOf('Not') === -1;
+                }).length;
+                var progressed = Math.max(0, Math.min(targetCount, curDelivered - baselineDelivered));
+                sendTxt.text('Sending Emails (' + progressed + '/' + targetCount + ')...');
+            }, 3000);
+        }
 
         $.ajax({
             type: "POST",
